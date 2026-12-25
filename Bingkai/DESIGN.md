@@ -18,6 +18,7 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
 | Tumpukan cetakan di layar awal | Isinya frame acara itu sendiri, jadi tamu melihat apa yang akan dibawa pulang. |
 | Bayangan hanya di tumpukan cetakan dan hasil | Menandai kertas yang bertumpuk. Tombol dan panel tetap datar. |
 | Sudut 12 pt untuk tombol, siku untuk foto | Cetakan foto bersudut siku; yang bulat berarti bisa ditekan. |
+| Cek kamera menjadi layar sendiri | Menjawab satu pertanyaan kru sebelum acara: apakah foto dari kamera sampai ke iPhone? Status dan tombol uji di atas, setelan kamera di bawahnya. |
 | Tanpa animasi hias | Gerak hanya dari hitung mundur, supaya perhatian tetap ke kamera. |
 
 ## Tata letak

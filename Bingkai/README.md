@@ -10,7 +10,7 @@ Kamera --kabel--> iPhone --> frame + filter --> layar hasil
 
 ## Status
 
-Aplikasi dikompilasi dan dites otomatis di Xcode 16 dan Xcode 26 lewat simulator, termasuk alur Live dan Booth dengan kamera simulasi. **Belum pernah dicoba dengan kamera, printer, atau akun Google sungguhan**, jadi lakukan [uji sebelum acara](#uji-sebelum-acara) dulu.
+Aplikasi dikompilasi dan dites otomatis di Xcode 16 dan Xcode 26 lewat simulator: alur Live dan Booth dengan kamera simulasi, tegak dan rebah, di iPhone SE, iPhone Pro Max, iPad mini, dan iPad Pro 13 inci. Jalur Sony a7 IV dites dengan kamera tiruan di tingkat protokol. **Belum pernah dicoba dengan kamera, printer, atau akun Google sungguhan**, jadi lakukan [uji sebelum acara](#uji-sebelum-acara) dulu.
 
 ## Yang dibutuhkan
 
@@ -33,6 +33,32 @@ Kabel pengisi daya USB-C ke Lightning biasa tidak akan membuat iPhone membaca ka
 4. Pilih iPhone Anda dan tekan Run.
 
 Untuk mencoba tanpa kamera, pilih sumber foto **Simulasi (tanpa kamera)** di layar acara. Ini juga berjalan di Simulator.
+
+## Menyiapkan Sony a7 IV
+
+Butuh firmware kamera 3.01 atau lebih baru. Atur sekali di kamera:
+
+| Menu di kamera | Pilih |
+| --- | --- |
+| MENU > Setup > USB > USB Connection Mode | **Remote Shooting** |
+| MENU > Setup > USB > USB Power Supply | **Off**, supaya kamera tidak menyedot daya iPhone |
+| MENU > Network > Cnct./Remote Sht. > Remote Shoot Setting > Still Img. Save Dest. | **Dest.+Camera**, dengan kartu terpasang sebagai cadangan |
+| File Format | **JPEG** |
+| JPEG Image Size | **M** (di bawah 33 MP) |
+| Drive Mode | **Single Shooting** |
+| Auto Power OFF | Mati, atau waktu terpanjang |
+| Mode kamera | Manual, dengan fokus manual atau Zone AF di ruangan redup |
+
+Lalu:
+
+1. Matikan sambungan kamera ke HP (Creators' App). Kamera hanya mau dikendalikan satu perangkat.
+2. Pasang kabel. Port Lightning: Apple Lightning to USB Camera Adapter, lalu kabel USB kamera. Port USB-C: kabel data USB-C.
+3. Izinkan aksesori berkabel saat iPhone bertanya (iOS 18 ke atas: Pengaturan > Privasi & Keamanan > Aksesori Berkabel).
+4. Di aplikasi: sumber foto **Kamera lewat kabel**, lalu buka **Cek kamera** dan tekan **Coba ambil foto**.
+
+Tombol shutter di bodi kamera juga bekerja: fotonya masuk ke iPhone seperti biasa.
+
+Bila kamera tidak terbaca, layar Cek kamera menampilkan sebabnya, dan **Kirim catatan sambungan** membagikan catatan teknis untuk ditelusuri.
 
 ## Menyambungkan Google Drive
 
@@ -62,7 +88,7 @@ Pengaturannya ada per acara, di Ubah acara > Google Drive.
 ## Alur di hari acara
 
 1. **Buat acara**: nama, tanggal, frame, kertas, susunan folder.
-2. Cek bagian **Kesiapan**: sumber foto, Google Drive, printer.
+2. Cek bagian **Kesiapan**: sumber foto, **Cek kamera**, Google Drive, printer.
 3. Mulai salah satu mode:
    - **Live** untuk fotografer. Tiap foto langsung diberi frame, dan frame dipilih otomatis menurut foto lanskap atau potret.
    - **Booth** untuk tamu. Pilih frame, hitung mundur, tinjau atau ulangi, lalu hasil dengan QR, cetak, dan bagikan. Keluar memakai PIN operator.
@@ -70,7 +96,7 @@ Pengaturannya ada per acara, di Ubah acara > Google Drive.
 
 Aplikasi perlu tetap terbuka selama upload; iOS hanya memberi waktu singkat di latar belakang.
 
-Foto lama di kartu tidak diimpor. Kosongkan kartu sebelum acara supaya kamera cepat siap. Untuk mengunci perangkat sepenuhnya di mode Booth, nyalakan **Akses Terpandu** iOS.
+Foto lama di kartu tidak diimpor. Untuk kamera selain Sony, kosongkan kartu sebelum acara supaya kamera cepat siap. Untuk mengunci perangkat sepenuhnya di mode Booth, nyalakan **Akses Terpandu** iOS.
 
 ## Membuat frame sendiri
 
@@ -95,7 +121,9 @@ Cetak memakai AirPrint. Printer foto tanpa AirPrint (banyak printer dye-sub boot
 
 ## Uji sebelum acara
 
-- [ ] Kamera terbaca dan foto baru muncul berframe
+- [ ] **Cek kamera**: foto uji tampil, dan tidak ada saran setelan yang tersisa
+- [ ] Sepuluh foto berturut-turut lewat tombol aplikasi dan tombol kamera, semuanya muncul berframe
+- [ ] Kabel dicabut lalu dipasang lagi, kamera tersambung sendiri
 - [ ] Tombol **Ambil foto** menekan shutter kamera. Bila tidak muncul, tekan shutter di kamera; foto tetap masuk
 - [ ] Hasil muncul di Google Drive dan QR terbuka dari HP lain yang tidak login
 - [ ] Satu lembar dicetak, dan ukuran serta tepinya pas
@@ -105,7 +133,8 @@ Cetak memakai AirPrint. Printer foto tanpa AirPrint (banyak printer dye-sub boot
 ## Batasan
 
 - Tidak ada live view dari kamera DSLR/mirrorless. Pratinjau langsung hanya ada bila sumbernya kamera iPhone.
-- Shutter dari aplikasi memakai perintah PTP Canon, Nikon, dan PTP standar. Dukungannya berbeda tiap model, dan sebagian kamera (sering kali Sony) mengunci pemotretan selama tersambung USB.
+- Shutter dari aplikasi memakai perintah PTP Sony (mode Remote Shooting), Canon, Nikon, dan PTP standar. Dukungannya berbeda tiap model.
+- Sony tidak menerbitkan dokumentasi protokolnya untuk umum. Jalur Sony ditulis dari perilaku yang dicatat proyek [libgphoto2](https://github.com/gphoto/libgphoto2), yang memuat rekaman a7 IV.
 - RAW+JPEG: hanya JPEG yang diambil. RAW saja dibaca bila modelnya didukung iOS.
 - Belum ada video atau boomerang. Sesi dengan lebih dari satu foto bisa dibuatkan GIF.
 - Frame tersimpan di tiap perangkat dan belum tersinkron antar-iPhone.
@@ -119,6 +148,8 @@ Cetak memakai AirPrint. Printer foto tanpa AirPrint (banyak printer dye-sub boot
 - `App/Studio.swift`: penghubung foto masuk, hasil, upload, dan cetak
 - `App/Views`: layar SwiftUI
 - `AppTests`: tes gambar dan alur aplikasi, dijalankan di Simulator
+- `UITests`: menekan alur tamu dan kru di empat ukuran layar, tegak dan rebah
+- `DESIGN.md`: arah visual dan alasan tiap keputusan tampilan
 - `.github/workflows/bingkai-ios.yml` (di akar repo): build dan tes di macOS setiap push
 
 Foto asli dan hasil juga tersimpan di aplikasi Berkas > Di iPhone Saya > Bingkai > Acara.
