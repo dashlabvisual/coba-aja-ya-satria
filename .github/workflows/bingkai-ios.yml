@@ -13,8 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Logika inti tidak butuh macOS, jadi tidak ikut mengantre runner Mac.
   core:
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    container: swift:6.1-noble
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -44,13 +46,14 @@ jobs:
           xcodebuild test -project Bingkai.xcodeproj -scheme Bingkai \
             -destination "id=$UDID" -derivedDataPath build \
             -resultBundlePath build/result.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: .*(never|unused)|Test Case.*(passed|failed)|\*\* |BUILD" || { 
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|note: |XCTAssert|Test Case.*(passed|failed)|\*\* |BUILD" || { 
               grep -E "error:" build.log | sort -u | head -9 | sed -E 's|.*/Bingkai/||' | while read -r l; do echo "::error::$l"; done
               exit 1; }
       - name: Tangkapan layar
-        if: success()
+        if: ${{ !cancelled() }}
         run: |
           APP=build/Build/Products/Debug-iphonesimulator/Bingkai.app
+          [ -d "$APP" ] || exit 0
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
           for s in events dashboard live booth choose result frames editor eventForm print; do

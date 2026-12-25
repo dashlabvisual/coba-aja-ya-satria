@@ -86,7 +86,7 @@ public enum PrintScaling: String, Codable, CaseIterable, Sendable {
 
 /// Penempatan hasil di lembar kertas fisik. Strip 2x6 dicetak dua buah
 /// berdampingan di kertas 4R lalu dipotong, seperti alur photobooth umumnya.
-public struct PrintSheet: Equatable, Sendable {
+public struct PrintSheet: Sendable {
     public var paper: PaperSize
     public var orientation: Orientation
     public var placements: [CGRect]
