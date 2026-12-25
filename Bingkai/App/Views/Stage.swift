@@ -16,9 +16,11 @@ extension StageLayout {
 }
 
 /// Dasar semua layar tamu: foto sebagai isi utama, tombol di panel bawah atau kanan.
-struct Stage<Main: View, Panel: View>: View {
+struct Stage<Main: View, Panel: View, Actions: View>: View {
     @ViewBuilder var main: (StageLayout) -> Main
     @ViewBuilder var panel: (StageLayout) -> Panel
+    /// Tombol utama. Selalu terlihat, juga saat isi panel harus digulir.
+    @ViewBuilder var actions: (StageLayout) -> Actions
     @ScaledMetric(relativeTo: .title2) private var textSize: CGFloat = 1
 
     /// Ruang untuk tombol gembok di sudut kanan atas.
@@ -31,15 +33,22 @@ struct Stage<Main: View, Panel: View>: View {
                 if layout.isWide {
                     HStack(spacing: layout.gap) {
                         main(layout).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        fitted(panel(layout))
-                            .padding(.top, lockInset)
-                            .frame(width: layout.panelWidth)
-                            .frame(maxHeight: .infinity)
+                        VStack(spacing: layout.gap) {
+                            fitted(panel(layout))
+                            actions(layout)
+                        }
+                        .padding(.top, lockInset)
+                        .frame(width: layout.panelWidth)
+                        .frame(maxHeight: .infinity)
                     }
                 } else {
                     VStack(spacing: layout.gap) {
                         main(layout).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, lockInset)
-                        panel(layout).frame(maxWidth: 620)
+                        VStack(spacing: layout.gap) {
+                            panel(layout)
+                            actions(layout)
+                        }
+                        .frame(maxWidth: 620)
                     }
                 }
             }
@@ -55,6 +64,12 @@ struct Stage<Main: View, Panel: View>: View {
             content
             ScrollView(showsIndicators: false) { content }
         }
+    }
+}
+
+extension Stage where Actions == EmptyView {
+    init(@ViewBuilder main: @escaping (StageLayout) -> Main, @ViewBuilder panel: @escaping (StageLayout) -> Panel) {
+        self.init(main: main, panel: panel, actions: { _ in EmptyView() })
     }
 }
 
@@ -82,13 +97,13 @@ struct GuestText: View {
     }
 }
 
-/// Dua tombol berdampingan, atau bertumpuk di panel samping yang sempit.
+/// Dua tombol berdampingan, atau bertumpuk di panel samping yang cukup tinggi.
 struct ButtonPair<Content: View>: View {
     let layout: StageLayout
     @ViewBuilder var content: Content
 
     var body: some View {
-        let arrangement = layout.isWide ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        let arrangement = layout.isWide && !layout.isShort ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         arrangement { content }
     }
 }

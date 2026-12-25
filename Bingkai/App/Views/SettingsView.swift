@@ -16,7 +16,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 driveSection
-                Section("Printer") {
+                Section(title: "Printer") {
                     Button { Task { await printer.choosePrinter() } } label: {
                         LabeledContent("Printer AirPrint") { Text(settings.printerName ?? "Pilih") }
                     }
@@ -33,7 +33,7 @@ struct SettingsView: View {
                         Text("300 dpi").tag(300)
                         Text("600 dpi").tag(600)
                     }
-                } footer: { Text("300 dpi cukup untuk printer foto. 600 dpi membuat berkas lebih besar dan upload lebih lama.") }
+                } footer: { Text("300 dpi cukup untuk printer foto. 600 dpi membuat berkas lebih besar dan upload lebih lama.").foregroundStyle(Theme.note) }
                 Section {
                     if settings.hasPIN {
                         Button("Hapus PIN", role: .destructive) { settings.setPIN(nil) }
@@ -45,10 +45,11 @@ struct SettingsView: View {
                         }
                         .disabled(pin.count < 4)
                     }
-                } header: { Text("PIN operator") } footer: {
+                } header: { SectionTitle("PIN operator") } footer: {
                     Text("Diminta saat keluar dari mode Booth. Untuk mengunci iPhone sepenuhnya, nyalakan juga Akses Terpandu di Pengaturan iOS.")
+                        .foregroundStyle(Theme.note)
                 }
-                Section("Kabel kamera") {
+                Section(title: "Kabel kamera") {
                     Text("iPhone dengan port Lightning butuh Lightning to USB Camera Adapter, atau kabel USB-C ke Lightning yang ditandai OTG. Kabel pengisi daya biasa tidak membuat iPhone membaca kamera. iPhone 15 ke atas cukup kabel USB-C.")
                     Text("Sony a7 IV: pilih Remote Shooting di MENU, Setup, USB, USB Connection Mode. Langkah lengkapnya ada di Cek kamera pada layar acara.")
                     Text("Merek lain: pilih mode USB PTP atau PC Connect, dan kosongkan kartu memori sebelum acara agar kamera cepat siap.")
@@ -85,13 +86,14 @@ struct SettingsView: View {
                 }
                 .disabled(!hasClientID || account.isBusy)
             }
-            if let problem = account.problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+            if let problem = account.problem { Text(problem).font(.footnote).foregroundStyle(Theme.alert) }
             Toggle("Upload lewat data seluler", isOn: $settings.allowCellular)
                 .onChange(of: settings.allowCellular) { _ in uploads.start() }
-        } header: { Text("Google Drive") } footer: {
+        } header: { SectionTitle("Google Drive") } footer: {
             Text(account.isSignedIn
                  ? "Bingkai hanya bisa melihat berkas yang dibuatnya sendiri, bukan isi Drive Anda yang lain."
                  : "Client ID dibuat sekali di Google Cloud Console. Langkahnya ada di README proyek.")
+                .foregroundStyle(Theme.note)
         }
     }
 }

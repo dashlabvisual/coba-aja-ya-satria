@@ -81,18 +81,17 @@ struct SessionDetail: View {
     private func actions(_ url: URL) -> some View {
         HStack(spacing: 12) {
             if studio.event.print.enabled {
-                Button { showsPrint = true } label: { Text("Cetak").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
+                Button { showsPrint = true } label: { Text("Cetak") }
+                    .buttonStyle(PrimaryButtonStyle())
             }
-            ShareLink(item: url) { Text("Bagikan").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+            ShareLink(item: url) { Text("Bagikan") }.buttonStyle(QuietButtonStyle())
         }
-        .controlSize(.large)
     }
 
     private var remake: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Buat lagi dengan frame lain").font(.headline)
-            Text("Menjadi sesi baru; hasil ini tetap ada.").font(.subheadline).foregroundStyle(.secondary)
+            Text("Menjadi sesi baru; hasil ini tetap ada.").font(.subheadline).foregroundStyle(Theme.note)
             ScrollView(.horizontal) {
                 HStack(alignment: .bottom, spacing: 12) {
                     ForEach(library.templates.filter { $0.shotCount <= live.shots.count }) { template in
@@ -122,7 +121,7 @@ struct SessionDetail: View {
                     ForEach(live.shots) { shot in
                         VStack(alignment: .leading, spacing: 4) {
                             FileImage(url: library.url(studio.event, original: shot.file), maxPixel: 400).frame(height: 90)
-                            Text(shot.originalName).font(.caption).foregroundStyle(.secondary)
+                            Text(shot.originalName).font(.caption).foregroundStyle(Theme.note)
                         }
                     }
                 }
@@ -157,6 +156,7 @@ struct PrintPanel: View {
                     Text(sheet.placements.count > 1
                          ? "Dua strip per lembar \(sheet.paper.name). Potong di garis tengah."
                          : "Kertas \(sheet.paper.name), \(sheet.paper.dimensionLabel)")
+                        .foregroundStyle(Theme.note)
                 }
                 Section {
                     NavigationLink { PaperPicker(paper: $paper) } label: {

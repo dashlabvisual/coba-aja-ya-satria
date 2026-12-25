@@ -119,10 +119,11 @@ struct BoothView: View {
             VStack(spacing: layout.gap) {
                 if layout.isWide { chooserTitle(templates.count) }
                 if studio.event.capture.offerFilters { filters(layout) }
-                ButtonPair(layout: layout) {
-                    Button("Batal") { studio.send(.finish) }.buttonStyle(BenchButtonStyle())
-                    Button("Mulai foto") { studio.choose(current) }.buttonStyle(PrimaryButtonStyle())
-                }
+            }
+        } actions: { layout in
+            ButtonPair(layout: layout) {
+                Button("Batal") { studio.send(.finish) }.buttonStyle(BenchButtonStyle())
+                Button("Mulai foto") { studio.choose(current) }.buttonStyle(PrimaryButtonStyle())
             }
         }
     }
@@ -257,12 +258,13 @@ struct BoothView: View {
             VStack(spacing: layout.gap) {
                 ContactStrip(studio: studio, current: shot, height: layout.isShort ? 44 : 64 * layout.scale)
                 GuestText("Lanjut dalam \(remaining)", color: Theme.dim).monospacedDigit()
-                ButtonPair(layout: layout) {
-                    if studio.machine.config.allowRetake {
-                        Button("Ulangi") { studio.send(.retake) }.buttonStyle(BenchButtonStyle())
-                    }
-                    Button("Pakai foto ini") { studio.send(.accept) }.buttonStyle(PrimaryButtonStyle())
+            }
+        } actions: { layout in
+            ButtonPair(layout: layout) {
+                if studio.machine.config.allowRetake {
+                    Button("Ulangi") { studio.send(.retake) }.buttonStyle(BenchButtonStyle())
                 }
+                Button("Pakai foto ini") { studio.send(.accept) }.buttonStyle(PrimaryButtonStyle())
             }
         }
     }
@@ -277,6 +279,9 @@ struct BoothView: View {
             } panel: { layout in
                 VStack(spacing: layout.isShort ? 12 : 16) {
                     GuestQR(session: session, side: qrSide(layout), sideBySide: !layout.isWide)
+                }
+            } actions: { _ in
+                VStack(spacing: 12) {
                     if studio.event.print.enabled { printControls(session) }
                     HStack(spacing: 12) {
                         ShareLink(item: url) { Text("Bagikan") }

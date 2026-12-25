@@ -123,7 +123,7 @@ struct EventDashboard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(main.label).font(.title3.weight(.semibold))
                         Text(main == .live ? "Foto dari kamera langsung muncul dengan frame." : "Tamu mulai sendiri dengan hitung mundur.")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(Theme.note)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -135,14 +135,14 @@ struct EventDashboard: View {
     }
 
     private var readiness: some View {
-        Section("Kesiapan") {
+        Section(title: "Kesiapan") {
             Picker("Sumber foto", selection: $settings.cameraSource) {
                 ForEach(CameraSource.allCases) { Text($0.label).tag($0) }
             }
             Button { sheet = .camera } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Cek kamera")
-                    Text("Sambungkan dan coba satu foto sebelum tamu datang.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Sambungkan dan coba satu foto sebelum tamu datang.").font(.footnote).foregroundStyle(Theme.note)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -167,7 +167,7 @@ struct EventDashboard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     LabeledContent("Google Drive") { Text(uploads.waitingCount > 0 ? "\(uploads.waitingCount) menunggu" : "Siap") }
                     Text(uploads.status == .idle ? (account.email ?? "Tersambung") : uploads.status.text)
-                        .font(.footnote).foregroundStyle(uploads.status.needsAttention ? Color.red : .secondary)
+                        .font(.footnote).foregroundStyle(uploads.status.needsAttention ? Theme.alert : Theme.note)
                 }
             }
             .foregroundStyle(.primary)
@@ -180,7 +180,7 @@ struct EventDashboard: View {
                 LabeledContent("Printer") { Text(settings.printerName ?? "Pilih printer") }
             }
             .foregroundStyle(.primary)
-            Text(printerDetail).font(.footnote).foregroundStyle(.secondary)
+            Text(printerDetail).font(.footnote).foregroundStyle(Theme.note)
         }
     }
 
@@ -244,7 +244,7 @@ struct SessionTile: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-            Text(String(format: "%03d", session.number) + " " + label).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(String(format: "%03d", session.number) + " " + label).font(.caption2).foregroundStyle(Theme.note).lineLimit(1)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sesi \(session.number), \(label)")

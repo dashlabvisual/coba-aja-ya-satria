@@ -72,9 +72,9 @@ struct TemplateEditor: View {
             } else if let index = template.texts.firstIndex(where: { $0.id == selected }) {
                 textSection(index)
             } else {
-                Section { Text("Ketuk foto atau teks di pratinjau untuk mengubahnya. Geser untuk memindahkan, tarik sudut kanan bawah untuk mengubah ukuran.").font(.subheadline).foregroundStyle(.secondary) }
+                Section { Text("Ketuk foto atau teks di pratinjau untuk mengubahnya. Geser untuk memindahkan, tarik sudut kanan bawah untuk mengubah ukuran.").font(.subheadline).foregroundStyle(Theme.note) }
             }
-            Section("Frame") {
+            Section(title: "Frame") {
                 TextField("Nama frame", text: $template.name)
                 LabeledContent("Ukuran", value: "\(template.paper.name) \(template.orientation.label.lowercased())")
                 ColorPicker("Warna latar", selection: color($template.background), supportsOpacity: false)
@@ -82,7 +82,7 @@ struct TemplateEditor: View {
                 if template.overlayFile != nil { Button("Lepas PNG", role: .destructive) { template.overlayFile = nil } }
                 PhotosPicker(template.backgroundFile == nil ? "Tambah gambar latar" : "Ganti gambar latar", selection: $pickedBackground, matching: .images)
                 if template.backgroundFile != nil { Button("Lepas gambar latar", role: .destructive) { template.backgroundFile = nil } }
-                if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+                if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.alert) }
             }
             Section {
                 Button("Tambah tempat foto", action: addSlot)
@@ -102,7 +102,7 @@ struct TemplateEditor: View {
     }
 
     private func slotSection(_ index: Int) -> some View {
-        Section("Tempat foto") {
+        Section(title: "Tempat foto") {
             Stepper("Diisi foto ke-\(template.slots[index].shotIndex + 1)", value: $template.slots[index].shotIndex, in: 0...max(template.slots.count - 1, 0))
             LabeledContent("Rotasi \(Int(template.slots[index].rotation))°") {
                 Slider(value: $template.slots[index].rotation, in: -30...30, step: 1).accessibilityLabel("Rotasi")
@@ -132,7 +132,7 @@ struct TemplateEditor: View {
                 selected = nil
                 template.texts.remove(at: index)
             }
-        } header: { Text("Teks") } footer: { Text("Kode {acara}, {tanggal}, {jam}, dan {sesi} diganti otomatis di setiap hasil.") }
+        } header: { SectionTitle("Teks") } footer: { Text("Kode {acara}, {tanggal}, {jam}, dan {sesi} diganti otomatis di setiap hasil.").foregroundStyle(Theme.note) }
     }
 
     private func color(_ value: Binding<RGBColor>) -> Binding<Color> {
@@ -230,7 +230,8 @@ private struct TemplateCanvas: View {
         let r = rect.wrappedValue
         return Rectangle()
             .strokeBorder(isSelected ? Color.accentColor : Color.gray.opacity(0.55), style: StrokeStyle(lineWidth: isSelected ? 2 : 1, dash: isSelected ? [] : [4, 4]))
-            .contentShape(Rectangle())
+            // Baris teks yang tipis tetap mudah diketuk.
+            .contentShape(Rectangle().inset(by: -max((44 - r.height * canvas.height) / 2, 0)))
             .overlay(alignment: .bottomTrailing) {
                 if isSelected {
                     Circle().fill(Color.accentColor).frame(width: 18, height: 18)

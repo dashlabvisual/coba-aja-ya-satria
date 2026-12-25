@@ -17,7 +17,7 @@ struct EventEditor: View {
                     Picker("Mode utama", selection: $event.mode) {
                         ForEach(FlowMode.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
-                } footer: { Text("Nama dan tanggal tercetak di frame bawaan dan menjadi nama folder Google Drive.") }
+                } footer: { Text("Nama dan tanggal tercetak di frame bawaan dan menjadi nama folder Google Drive.").foregroundStyle(Theme.note) }
 
                 Section {
                     NavigationLink {
@@ -25,7 +25,7 @@ struct EventEditor: View {
                     } label: {
                         LabeledContent("Frame", value: event.templateIDs.isEmpty ? "Tanpa frame" : "\(event.templateIDs.count) dipilih")
                     }
-                } footer: { Text("Di mode Live, frame dipilih otomatis sesuai foto lanskap atau potret. Di mode Booth, tamu memilih sendiri.") }
+                } footer: { Text("Di mode Live, frame dipilih otomatis sesuai foto lanskap atau potret. Di mode Booth, tamu memilih sendiri.").foregroundStyle(Theme.note) }
 
                 printSection
                 driveSection
@@ -60,7 +60,7 @@ struct EventEditor: View {
     }
 
     private var printSection: some View {
-        Section("Cetak") {
+        Section(title: "Cetak") {
             Toggle("Izinkan cetak", isOn: $event.print.enabled)
             if event.print.enabled {
                 NavigationLink {
@@ -89,7 +89,7 @@ struct EventEditor: View {
                     Slider(value: $event.print.overscanMM, in: -5...5, step: 0.5)
                         .accessibilityLabel("Koreksi tepi dalam milimeter")
                     Text("Naikkan bila hasil cetak punya garis putih di tepi, turunkan bila teks frame terpotong.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(Theme.note)
                 }
             }
         }
@@ -105,17 +105,18 @@ struct EventEditor: View {
                 Toggle("Sertakan foto asli", isOn: $event.drive.uploadOriginals)
                 Toggle("QR untuk tamu", isOn: $event.drive.guestLinks)
             }
-        } header: { Text("Google Drive") } footer: {
+        } header: { SectionTitle("Google Drive") } footer: {
             if event.drive.enabled, event.drive.guestLinks {
                 Text(event.drive.layout == .perSession
                      ? "Siapa pun yang punya tautan QR bisa melihat folder sesi itu. Folder sesi lain tetap tertutup."
                      : "Siapa pun yang punya tautan QR bisa melihat berkas hasil itu. Berkas lain tetap tertutup.")
+                    .foregroundStyle(Theme.note)
             }
         }
     }
 
     private var captureSection: some View {
-        Section("Booth tamu") {
+        Section(title: "Booth tamu") {
             Stepper("Hitung mundur: \(event.capture.countdownSeconds) detik", value: $event.capture.countdownSeconds, in: 1...15)
             Stepper(event.capture.reviewSeconds == 0 ? "Tinjau foto: dilewati" : "Tinjau foto: \(event.capture.reviewSeconds) detik",
                     value: $event.capture.reviewSeconds, in: 0...20)
@@ -148,7 +149,7 @@ struct PaperPicker: View {
                     row(paper.name, detail: paper.dimensionLabel, isOn: true) {}
                 }
             }
-            Section("Ukuran kustom") {
+            Section(title: "Ukuran kustom") {
                 LabeledContent("Lebar (mm)") { number($width) }
                 LabeledContent("Tinggi (mm)") { number($height) }
                 Button("Pakai ukuran ini") { choose { paper = .custom(widthMM: width, heightMM: height) } }
@@ -172,7 +173,7 @@ struct PaperPicker: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    Text(detail).font(.footnote).foregroundStyle(Theme.note)
                 }
                 Spacer()
                 if isOn { Image(systemName: "checkmark").foregroundStyle(.tint) }

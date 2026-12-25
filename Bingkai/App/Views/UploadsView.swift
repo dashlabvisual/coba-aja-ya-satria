@@ -30,13 +30,13 @@ struct UploadsView: View {
 
     @ViewBuilder private func group(_ title: String, _ jobs: [UploadJob]) -> some View {
         if !jobs.isEmpty {
-            Section("\(title) (\(jobs.count))") {
+            Section(title: "\(title) (\(jobs.count))") {
                 ForEach(jobs) { job in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(job.remoteName)
-                        Text(library.event(job.eventID)?.name ?? "").font(.footnote).foregroundStyle(.secondary)
+                        Text(library.event(job.eventID)?.name ?? "").font(.footnote).foregroundStyle(Theme.note)
                         if let error = job.lastError {
-                            Text(error).font(.footnote).foregroundStyle(job.state == .failed ? Color.red : .secondary)
+                            Text(error).font(.footnote).foregroundStyle(job.state == .failed ? Theme.alert : Theme.note)
                         }
                     }
                 }

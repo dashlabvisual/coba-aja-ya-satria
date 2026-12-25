@@ -10,6 +10,10 @@ enum Theme {
     static let paper = Color(red: 0.965, green: 0.955, blue: 0.940)
     static let dim = Color(red: 0.700, green: 0.675, blue: 0.655)
     static let safelight = Color(red: 1.0, green: 0.427, blue: 0.318)
+    /// Teks pendamping di layar kru. Abu bawaan iOS (.secondary) tidak mencapai kontras 4,5:1.
+    static let note = Color.primary.opacity(0.72)
+    static let alert = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0.55, blue: 0.50, alpha: 1) : UIColor(red: 0.72, green: 0.10, blue: 0.08, alpha: 1) })
     static let ink = Color(red: 0.075, green: 0.068, blue: 0.066)
 }
 
@@ -58,6 +62,19 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
+extension Section where Parent == SectionTitle, Footer == EmptyView, Content: View {
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { SectionTitle(title) })
+    }
+}
+
+/// Judul bagian dengan kontras yang cukup.
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).foregroundStyle(Theme.note) }
+}
+
 struct EmptyState<Actions: View>: View {
     var title: String
     var message: String
@@ -66,7 +83,7 @@ struct EmptyState<Actions: View>: View {
     var body: some View {
         VStack(spacing: 10) {
             Text(title).font(.title3.weight(.semibold))
-            Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(message).foregroundStyle(Theme.note).multilineTextAlignment(.center)
             actions.padding(.top, 8)
         }
         .frame(maxWidth: 420)
@@ -88,7 +105,7 @@ struct FileImage: View {
             if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
             } else if failed {
-                Text("Gambar tidak ditemukan").font(.footnote).foregroundStyle(.secondary)
+                Text("Gambar tidak ditemukan").font(.footnote).foregroundStyle(Theme.note)
             } else {
                 Color.gray.opacity(0.15)
             }

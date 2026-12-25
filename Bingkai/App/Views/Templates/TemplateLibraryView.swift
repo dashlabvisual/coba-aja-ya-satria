@@ -18,7 +18,7 @@ struct TemplateLibraryView: View {
                             VStack(spacing: 8) {
                                 TemplateThumbnail(template: template, height: 170, showsName: false).frame(height: 170)
                                 Text(template.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                Text("\(template.paper.name), \(template.shotCount) foto").font(.caption).foregroundStyle(.secondary)
+                                Text("\(template.paper.name), \(template.shotCount) foto").font(.caption).foregroundStyle(Theme.note)
                             }
                         }
                         .buttonStyle(.plain)
@@ -101,11 +101,12 @@ struct NewTemplateView: View {
                 Section {
                     PhotosPicker("Pilih PNG dari Foto", selection: $picked, matching: .images)
                     Button("Pilih PNG dari Berkas") { importsFile = true }
-                    if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
-                } header: { Text("Rancangan sendiri") } footer: {
+                    if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.alert) }
+                } header: { SectionTitle("Rancangan sendiri") } footer: {
                     Text("Ekspor PNG transparan berukuran \(pixelHint) dari Canva atau Photoshop. Lubang transparan dikenali otomatis sebagai tempat foto.")
+                        .foregroundStyle(Theme.note)
                 }
-                Section("Mulai dari tata letak") {
+                Section(title: "Mulai dari tata letak") {
                     Picker("Tata letak", selection: $layout) { ForEach(TemplateLayout.allCases) { Text($0.name).tag($0) } }
                     TemplateThumbnail(template: draft, height: 200, showsName: false).frame(maxWidth: .infinity)
                     Button("Buat frame ini") { finish(draft) }

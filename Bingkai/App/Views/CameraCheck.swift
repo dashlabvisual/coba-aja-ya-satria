@@ -19,27 +19,27 @@ struct CameraCheck: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(camera.status.title).font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                         if let transfer = camera.transfer {
-                            Text(transfer).font(.subheadline).foregroundStyle(.secondary)
+                            Text(transfer).font(.subheadline).foregroundStyle(Theme.note)
                         } else if !camera.status.isReady {
-                            Text(waitingText).font(.subheadline).foregroundStyle(.secondary)
+                            Text(waitingText).font(.subheadline).foregroundStyle(Theme.note)
                         }
                         Button(isShooting ? "Memotret" : "Coba ambil foto", action: shoot)
                             .buttonStyle(PrimaryButtonStyle())
                             .disabled(!camera.canTrigger || isShooting)
                         if let failure {
-                            Text(failure).font(.subheadline).foregroundStyle(Color.red)
+                            Text(failure).font(.subheadline).foregroundStyle(Theme.alert)
                         }
                     }
                     .padding(.vertical, 6)
                 }
                 if let photo {
-                    Section("Foto uji") {
+                    Section(title: "Foto uji") {
                         FileImage(url: photo).frame(maxWidth: .infinity).frame(height: 240)
                         Text("\(photoName) sampai di iPhone. Kamera siap dipakai.").font(.subheadline)
                     }
                 }
                 if !camera.advice.isEmpty {
-                    Section("Sebaiknya diubah di kamera") {
+                    Section(title: "Sebaiknya diubah di kamera") {
                         ForEach(camera.advice, id: \.self) { Text($0).font(.subheadline) }
                     }
                 }
@@ -49,6 +49,7 @@ struct CameraCheck: View {
                         ShareLink("Kirim catatan sambungan", item: report)
                     } footer: {
                         Text("Berisi balasan teknis kamera dan versi iOS, tanpa foto. Berguna bila kamera tetap tidak terbaca.")
+                            .foregroundStyle(Theme.note)
                     }
                 }
             }
@@ -61,7 +62,7 @@ struct CameraCheck: View {
     }
 
     private var guide: some View {
-        Section("Setelan Sony a7 IV") {
+        Section(title: "Setelan Sony a7 IV") {
             step("Mode USB", "MENU, Setup, USB, USB Connection Mode, pilih Remote Shooting.")
             step("Tempat simpan", "MENU, Network, Cnct./Remote Sht., Remote Shoot Setting, Still Img. Save Dest., pilih Dest.+Camera.")
             step("Ukuran foto", "File Format JPEG dan JPEG Image Size M.")
@@ -74,7 +75,7 @@ struct CameraCheck: View {
     private func step(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.subheadline.weight(.semibold))
-            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            Text(detail).font(.subheadline).foregroundStyle(Theme.note)
         }
         .accessibilityElement(children: .combine)
     }

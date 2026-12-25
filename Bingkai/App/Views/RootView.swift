@@ -20,7 +20,7 @@ struct RootView: View {
             List(selection: $selection) {
                 if library.events.isEmpty {
                     EmptyState(title: "Belum ada acara", message: "Buat acara untuk mengatur frame, ukuran kertas, dan folder Google Drive sekaligus.") {
-                        Button("Buat acara") { sheet = .newEvent }.buttonStyle(.borderedProminent)
+                        Button("Buat acara") { sheet = .newEvent }.buttonStyle(PrimaryButtonStyle())
                     }
                     .listRowBackground(Color.clear)
                 } else {
@@ -91,7 +91,7 @@ private struct EventRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(event.name).font(.headline)
-            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            Text(detail).font(.subheadline).foregroundStyle(Theme.note)
         }
         .padding(.vertical, 4)
     }

@@ -79,6 +79,20 @@ jobs:
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$TABLET" -only-testing:BingkaiUITests -resultBundlePath tablet.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
             | grep -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
+      - name: Laporan aplikasi berhenti
+        if: ${{ !cancelled() }}
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/Bingkai-*.ips; do
+            [ -f "$f" ] || continue
+            python3 - "$f" <<'PY'
+          import json, sys
+          r = json.loads(open(sys.argv[1]).read().split("\n", 1)[1])
+          print("CRASH", r.get("osVersion", {}).get("train"), r.get("exception"), r.get("termination"), r.get("asi"))
+          frames = r.get("lastExceptionBacktrace") or next(t for t in r["threads"] if t.get("triggered"))["frames"]
+          for f in frames[:40]:
+              print("  ", r["usedImages"][f["imageIndex"]].get("name"), f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))
+          PY
+          done
       - name: Kumpulkan tangkapan layar
         if: ${{ !cancelled() }}
         run: |
@@ -94,6 +108,11 @@ jobs:
                   name = re.sub(r"_\d+_[0-9A-F-]{36}(?=\.)", "", a["suggestedHumanReadableName"])
                   if name.endswith((".png", ".jpg", ".jpeg", ".heic")): shutil.copy(src + "/" + a["exportedFileName"], out + "/" + name)
           PY
+          done
+          # Sementara: versi kecil di log untuk ditinjau.
+          find shots -name '*.png' | while read -r f; do
+            sips -s format jpeg -s formatOptions 45 -Z 760 "$f" --out small.jpg >/dev/null
+            echo "SHOT $f $(base64 -i small.jpg | tr -d '\n')"
           done
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
