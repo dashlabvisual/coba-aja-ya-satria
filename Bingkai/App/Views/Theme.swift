@@ -1,0 +1,135 @@
+import AudioToolbox
+import BingkaiCore
+import SwiftUI
+
+/// Identitas visual: kamar gelap. Layar tamu hampir hitam agar foto menjadi satu-satunya
+/// yang terang, dengan satu aksen merah lampu pengaman yang hanya dipakai untuk aksi utama.
+enum Theme {
+    static let room = Color(red: 0.075, green: 0.068, blue: 0.066)
+    static let bench = Color(red: 0.135, green: 0.124, blue: 0.120)
+    static let paper = Color(red: 0.965, green: 0.955, blue: 0.940)
+    static let dim = Color(red: 0.700, green: 0.675, blue: 0.655)
+    static let safelight = Color(red: 1.0, green: 0.427, blue: 0.318)
+    static let ink = Color(red: 0.075, green: 0.068, blue: 0.066)
+}
+
+struct PrimaryButtonStyle: ButtonStyle {
+    var wide = true
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 52)
+            .background(Theme.safelight.opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// Tombol sekunder untuk layar gelap.
+struct BenchButtonStyle: ButtonStyle {
+    var wide = true
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(Theme.paper.opacity(isEnabled ? 1 : 0.4))
+            .padding(.horizontal, 18)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 52)
+            .background(Theme.bench.opacity(configuration.isPressed ? 0.6 : 1), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+struct EmptyState<Actions: View>: View {
+    var title: String
+    var message: String
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(title).font(.title3.weight(.semibold))
+            Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            actions.padding(.top, 8)
+        }
+        .frame(maxWidth: 420)
+        .padding(28)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Gambar dari berkas, dibuka di latar belakang.
+struct FileImage: View {
+    let url: URL
+    var maxPixel = 1600
+    var fill = false
+    @State private var image: UIImage?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
+            } else if failed {
+                Text("Gambar tidak ditemukan").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Color.gray.opacity(0.15)
+            }
+        }
+        .task(id: url) {
+            image = await ThumbnailCache.shared.image(for: url, maxPixel: maxPixel)
+            failed = image == nil
+        }
+    }
+}
+
+struct NoticeBanner: View {
+    @Binding var text: String?
+
+    var body: some View {
+        if let text {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(text).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                Button("Tutup") { self.text = nil }.font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(14)
+            .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal)
+            .task(id: text) {
+                try? await Task.sleep(nanoseconds: 7_000_000_000)
+                if !Task.isCancelled { self.text = nil }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+enum Feedback {
+    static func tick() {
+        AudioServicesPlaySystemSound(1103)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+    static func shutter() { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+}
+
+extension UploadManager.Status {
+    var text: String {
+        switch self {
+        case .idle: return "Semua terunggah"
+        case .uploading(let name, let progress): return "Mengunggah \(name), \(Int(progress * 100))%"
+        case .offline: return "Menunggu koneksi internet"
+        case .signedOut: return "Belum masuk Google Drive"
+        case .paused(let reason): return reason
+        case .retrying(let reason): return reason
+        }
+    }
+
+    var needsAttention: Bool {
+        switch self {
+        case .paused, .signedOut: return true
+        default: return false
+        }
+    }
+}

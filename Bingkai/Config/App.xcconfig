@@ -1,0 +1,9 @@
+// Ganti dengan bundle ID milik Anda. Harus sama dengan yang didaftarkan
+// saat membuat OAuth Client ID tipe iOS di Google Cloud Console.
+PRODUCT_BUNDLE_IDENTIFIER = com.dashlabvisual.bingkai
+
+// Client ID bisa juga diisi langsung di aplikasi (Pengaturan > Google Drive).
+// Nilai di Local.xcconfig menimpa baris ini dan tidak ikut ter-commit.
+GOOGLE_CLIENT_ID =
+
+#include? "Local.xcconfig"

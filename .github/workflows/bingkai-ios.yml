@@ -1,0 +1,66 @@
+name: Bingkai iOS
+
+on:
+  push:
+    paths: ["Bingkai/**", ".github/workflows/bingkai-ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bingkai-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test --package-path Bingkai/Packages/BingkaiCore
+
+  app:
+    runs-on: macos-26
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: Bingkai
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pilih simulator
+        run: |
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v]
+          print(next(x['udid'] for k,x in sorted(c,key=lambda t:t[0],reverse=True) if x['name'].startswith('iPhone')))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+      - name: Build dan tes
+        run: |
+          set -o pipefail
+          xcodebuild test -project Bingkai.xcodeproj -scheme Bingkai \
+            -destination "id=$UDID" -derivedDataPath build \
+            -resultBundlePath build/result.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: .*(never|unused)|Test Case.*(passed|failed)|\*\* |BUILD" || { 
+              grep -E "error:" build.log | sort -u | head -9 | sed -E 's|.*/Bingkai/||' | while read -r l; do echo "::error::$l"; done
+              exit 1; }
+      - name: Tangkapan layar
+        if: success()
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/Bingkai.app
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p shots
+          for s in events dashboard live booth choose result frames editor eventForm print; do
+            xcrun simctl launch --terminate-running-process "$UDID" com.dashlabvisual.bingkai -demo "$s" >/dev/null
+            case $s in result) sleep 24;; dashboard|live|print) sleep 14;; *) sleep 7;; esac
+            xcrun simctl io "$UDID" screenshot "shots/$s.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bingkai-shots
+          path: Bingkai/shots
+          if-no-files-found: ignore
