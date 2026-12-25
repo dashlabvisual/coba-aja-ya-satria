@@ -51,6 +51,10 @@ final class CameraHub: ObservableObject {
     @Published private(set) var canTrigger = false
     @Published private(set) var transfer: String?
     @Published private(set) var source: CameraSource = .usb
+    /// Setelan kamera yang sebaiknya diubah sebelum acara.
+    @Published private(set) var advice: [String] = []
+    /// Catatan sambungan untuk mencari sebab bila kamera tidak terbaca. Tidak berisi foto.
+    private(set) var log: [String] = []
 
     let phone = PhoneCamera()
     private let usb = TetheredCamera()
@@ -74,6 +78,15 @@ final class CameraHub: ObservableObject {
             self.status = status
             self.canTrigger = trigger
             self.transfer = transfer
+        }
+        usb.onAdvice = { [weak self] lines in
+            guard let self, self.advice != lines else { return }
+            self.advice = lines
+        }
+        usb.onLog = { [weak self] line in
+            guard let self else { return }
+            self.log.append("\(Date().formatted(date: .omitted, time: .standard)) \(line)")
+            if self.log.count > 400 { self.log.removeFirst(100) }
         }
         phone.onStatus = { [weak self] status in
             guard let self, self.source == .builtIn, self.running else { return }
@@ -108,6 +121,7 @@ final class CameraHub: ObservableObject {
         status = .off
         canTrigger = false
         transfer = nil
+        advice = []
     }
 
     /// Menekan shutter dari aplikasi. Pesan kesalahan dikembalikan untuk ditampilkan.

@@ -8,7 +8,6 @@ struct LiveView: View {
     @EnvironmentObject private var library: Library
     @EnvironmentObject private var uploads: UploadManager
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.verticalSizeClass) private var verticalSize
     @ObservedObject var studio: Studio
     @State private var selectedID: UUID?
     @State private var printing: BoothSession?
@@ -21,21 +20,36 @@ struct LiveView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if verticalSize == .compact {
-                HStack(spacing: 16) {
-                    stage
-                    VStack(spacing: 10) { framePicker; actions }.frame(width: 250)
+        GeometryReader { proxy in
+            let layout = StageLayout(proxy.size)
+            VStack(spacing: 0) {
+                header
+                if layout.isWide {
+                    HStack(spacing: layout.gap) {
+                        stage
+                        VStack(spacing: 10) {
+                            if layout.isShort { filmstrip(height: 52); Spacer(minLength: 0) } else { contactSheet }
+                            framePicker
+                            secondaryActions
+                            shutter
+                        }
+                        .frame(width: layout.panelWidth)
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+                } else {
+                    stage.padding(.horizontal)
+                    filmstrip(height: layout.isRoomy ? 110 : 64).padding(.vertical, 10)
+                    if layout.isRoomy {
+                        HStack(spacing: 12) { framePicker; secondaryActions }.padding(.horizontal)
+                    } else {
+                        VStack(spacing: 10) { framePicker; secondaryActions }.padding(.horizontal)
+                    }
+                    shutter.padding(.horizontal).padding(.vertical, 10)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            } else {
-                stage.padding(.horizontal)
-                filmstrip
-                VStack(spacing: 12) { framePicker; actions }.padding(.horizontal).padding(.bottom, 8)
             }
         }
+        .ignoresSafeArea(.keyboard)
         .background(Theme.room.ignoresSafeArea())
         .foregroundStyle(Theme.paper)
         .preferredColorScheme(.dark)
@@ -133,25 +147,35 @@ struct LiveView: View {
         }
     }
 
-    private var filmstrip: some View {
+    private func filmstrip(height: CGFloat) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 8) {
-                ForEach(studio.sessions.prefix(60)) { session in
-                    if let file = session.resultFile {
-                        Button { selectedID = session.id } label: {
-                            FileImage(url: library.url(studio.event, result: file), maxPixel: 300)
-                                .frame(height: 64)
-                                .overlay {
-                                    if session.id == shown?.id { Rectangle().strokeBorder(Theme.paper, lineWidth: 2) }
-                                }
-                        }
-                        .accessibilityLabel("Tampilkan sesi \(session.number)")
-                    }
-                }
+                ForEach(studio.sessions.prefix(60)) { session in thumbnail(session).frame(height: height) }
             }
             .padding(.horizontal)
         }
-        .frame(height: studio.sessions.isEmpty ? 0 : 84)
+        .frame(height: studio.sessions.isEmpty ? 0 : height)
+    }
+
+    /// Lembar kontak di iPad: semua hasil terlihat sambil foto terbaru tetap besar.
+    private var contactSheet: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+                ForEach(studio.sessions.prefix(120)) { session in thumbnail(session).frame(height: 84) }
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    @ViewBuilder private func thumbnail(_ session: BoothSession) -> some View {
+        if let file = session.resultFile {
+            Button { selectedID = session.id } label: {
+                FileImage(url: library.url(studio.event, result: file), maxPixel: 400)
+                    .overlay { if session.id == shown?.id { Rectangle().strokeBorder(Theme.safelight, lineWidth: 3) } }
+            }
+            .accessibilityLabel("Tampilkan sesi \(session.number)")
+            .accessibilityAddTraits(session.id == shown?.id ? .isSelected : [])
+        }
     }
 
     private var framePicker: some View {
@@ -183,23 +207,24 @@ struct LiveView: View {
         .background(Theme.bench, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private var actions: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                if studio.event.print.enabled {
-                    Button("Cetak") { printing = shown }.disabled(shown?.resultFile == nil)
-                }
-                if studio.event.drive.enabled, studio.event.drive.guestLinks {
-                    Button("QR") { showsQR = true }.disabled(!hasQR)
-                }
-                if let file = shown?.resultFile {
-                    ShareLink(item: library.url(studio.event, result: file)) { Text("Bagikan") }
-                }
+    private var secondaryActions: some View {
+        HStack(spacing: 10) {
+            if studio.event.print.enabled {
+                Button("Cetak") { printing = shown }.disabled(shown?.resultFile == nil)
             }
-            .buttonStyle(BenchButtonStyle())
-            if camera.canTrigger {
-                Button("Ambil foto") { studio.triggerShutter() }.buttonStyle(PrimaryButtonStyle())
+            if studio.event.drive.enabled, studio.event.drive.guestLinks {
+                Button("QR") { showsQR = true }.disabled(!hasQR)
             }
+            if let file = shown?.resultFile {
+                ShareLink(item: library.url(studio.event, result: file)) { Text("Bagikan") }
+            }
+        }
+        .buttonStyle(BenchButtonStyle())
+    }
+
+    @ViewBuilder private var shutter: some View {
+        if camera.canTrigger {
+            Button("Ambil foto") { studio.triggerShutter() }.buttonStyle(PrimaryButtonStyle())
         }
     }
 

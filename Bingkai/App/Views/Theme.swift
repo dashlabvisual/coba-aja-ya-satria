@@ -15,14 +15,16 @@ enum Theme {
 
 struct PrimaryButtonStyle: ButtonStyle {
     var wide = true
+    @Environment(\.stageScale) private var scale
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(scale == 1 ? .headline : .system(size: 17 * scale, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 22)
-            .frame(maxWidth: wide ? .infinity : nil, minHeight: 52)
+            .padding(.horizontal, wide ? 10 : 18)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 52 * max(scale, 1))
             .background(Theme.safelight.opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35), in: RoundedRectangle(cornerRadius: 12))
     }
 }
@@ -30,15 +32,29 @@ struct PrimaryButtonStyle: ButtonStyle {
 /// Tombol sekunder untuk layar gelap.
 struct BenchButtonStyle: ButtonStyle {
     var wide = true
+    @Environment(\.stageScale) private var scale
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(scale == 1 ? .headline : .system(size: 17 * scale, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(Theme.paper.opacity(isEnabled ? 1 : 0.4))
-            .padding(.horizontal, 18)
-            .frame(maxWidth: wide ? .infinity : nil, minHeight: 52)
+            .padding(.horizontal, wide ? 10 : 18)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 52 * max(scale, 1))
             .background(Theme.bench.opacity(configuration.isPressed ? 0.6 : 1), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// Tombol sekunder untuk layar kru, terbaca di tema terang dan gelap.
+struct QuietButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Color(.tertiarySystemFill).opacity(configuration.isPressed ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -96,6 +112,7 @@ struct NoticeBanner: View {
             .foregroundStyle(Theme.ink)
             .padding(14)
             .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
+            .frame(maxWidth: 560)
             .padding(.horizontal)
             .task(id: text) {
                 try? await Task.sleep(nanoseconds: 7_000_000_000)

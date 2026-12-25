@@ -5,7 +5,8 @@ struct RootView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var library: Library
     @EnvironmentObject private var uploads: UploadManager
-    @State private var path: [UUID] = []
+    @State private var selection: UUID?
+    @State private var columns = NavigationSplitViewVisibility.all
     @State private var sheet: Sheet?
 
     enum Sheet: Identifiable {
@@ -14,8 +15,9 @@ struct RootView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
+        // Dua kolom di iPad; di iPhone otomatis menjadi satu tumpukan layar.
+        NavigationSplitView(columnVisibility: $columns) {
+            List(selection: $selection) {
                 if library.events.isEmpty {
                     EmptyState(title: "Belum ada acara", message: "Buat acara untuk mengatur frame, ukuran kertas, dan folder Google Drive sekaligus.") {
                         Button("Buat acara") { sheet = .newEvent }.buttonStyle(.borderedProminent)
@@ -28,25 +30,28 @@ struct RootView: View {
                 }
             }
             .navigationTitle("Acara")
-            .navigationDestination(for: UUID.self) { id in
-                if let event = library.event(id) {
-                    EventDashboard(app: app, event: event)
-                }
-            }
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Pengaturan") { sheet = .settings }
-                }
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button("Frame") { sheet = .frames }
+                ToolbarItem(placement: .primaryAction) {
                     Button { sheet = .newEvent } label: { Label("Acara baru", systemImage: "plus") }
                 }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button("Frame") { sheet = .frames }
+                    Spacer()
+                    Button("Pengaturan") { sheet = .settings }
+                }
+            }
+        } detail: {
+            if let id = selection, let event = library.event(id) {
+                EventDashboard(app: app, event: event) { selection = nil }.id(id)
+            } else if !library.events.isEmpty {
+                EmptyState(title: "Pilih acara", message: "Tombol mulai, kesiapan alat, dan hasil foto muncul di sini.") { EmptyView() }
             }
         }
+        .navigationSplitViewStyle(.balanced)
         .sheet(item: $sheet) { item in
             switch item {
             case .newEvent:
-                EventEditor(event: newEvent(), isNew: true) { path = [$0.id] }
+                EventEditor(event: newEvent(), isNew: true) { selection = $0.id }
             case .settings: SettingsView()
             case .frames: TemplateLibraryView()
             }
@@ -68,12 +73,12 @@ struct RootView: View {
 
     #if DEBUG
     private func openDemo() {
-        guard let demo = Demo.requested, path.isEmpty else { return }
+        guard let demo = Demo.requested, selection == nil else { return }
         switch demo.screen {
         case .events: break
         case .frames, .editor: sheet = .frames
         case .eventForm: sheet = .newEvent
-        default: path = [library.events[0].id]
+        default: selection = library.events[0].id
         }
     }
     #endif

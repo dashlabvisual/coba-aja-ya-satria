@@ -1,6 +1,7 @@
 import BingkaiCore
 import Foundation
 import ImageCaptureCore
+import UIKit
 
 /// Kamera DSLR/mirrorless yang tersambung lewat kabel (PTP), memakai ImageCaptureCore.
 ///
@@ -9,6 +10,8 @@ import ImageCaptureCore
 final class TetheredCamera: NSObject {
     var onPhoto: ((IncomingPhoto) -> Void)?
     var onChange: ((CameraStatus, Bool, String?) -> Void)?
+    var onAdvice: (([String]) -> Void)?
+    var onLog: ((String) -> Void)?
 
     private let browser = ICDeviceBrowser()
     private var camera: ICCameraDevice?
@@ -23,6 +26,16 @@ final class TetheredCamera: NSObject {
     private var plan: ShutterPlan?
     private var transaction: UInt32 = 0
     private var isFiring = false
+    private var sony: SonyRemote?
+    private var sonyLoop: Task<Void, Never>?
+    private var watchdog: Timer?
+    private var openAttempts = 0
+    private var isDiscovering = false
+    private var hasLoggedProperties = false
+    /// Kamera Sony yang mode USB-nya belum Remote Shooting.
+    private var needsRemoteMode = false
+
+    private static let remoteModeHelp = "Kamera belum di mode Remote Shooting. Di kamera: MENU, Setup, USB, USB Connection Mode, Remote Shooting. Lalu cabut dan pasang lagi kabelnya."
 
     private var status: CameraStatus = .off { didSet { publish() } }
     private var transfer: String? { didSet { publish() } }
@@ -30,9 +43,23 @@ final class TetheredCamera: NSObject {
     override init() {
         super.init()
         browser.delegate = self
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.resume() }
     }
 
-    private func publish() { onChange?(status, plan != nil && status.isReady, transfer) }
+    /// Kembali dari latar belakang: kamera yang sesinya gagal dibuka dicoba lagi tanpa cabut kabel.
+    private func resume() {
+        guard isStarted, let camera, !camera.hasOpenSession else { return }
+        log("Aplikasi aktif lagi, membuka sesi")
+        openAttempts = 0
+        status = .connecting(camera.name ?? "kamera")
+        camera.requestOpenSession()
+    }
+
+    private func publish() { onChange?(status, (plan != nil || sony != nil) && status.isReady, transfer) }
+
+    private func log(_ line: String) { onLog?(line) }
 
     // MARK: Siklus hidup
 
@@ -43,13 +70,15 @@ final class TetheredCamera: NSObject {
             DispatchQueue.main.async {
                 guard let self, self.isStarted else { return }
                 guard contents == .authorized else {
+                    self.log("Izin baca kamera ditolak (\(contents.rawValue))")
                     self.status = .denied
                     return
                 }
                 // Izin kontrol hanya untuk menekan shutter; tanpa izin ini foto tetap masuk.
-                self.browser.requestControlAuthorization { _ in
+                self.browser.requestControlAuthorization { control in
                     DispatchQueue.main.async {
                         guard self.isStarted else { return }
+                        self.log("Izin kendali: \(control.rawValue). Mencari kamera")
                         if self.browser.isBrowsing {
                             self.browser.devices?.first.map(self.attach)
                         } else {
@@ -75,12 +104,27 @@ final class TetheredCamera: NSObject {
         device.delegate = self
         status = .connecting(device.name ?? "kamera")
         tracker.connect(deviceID: device.name ?? "kamera")
+        log("Kamera terlihat: \(device.name ?? "tanpa nama")")
+        openAttempts = 0
         device.requestOpenSession()
+        watchdog = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
+            guard let self, case .connecting(let name) = self.status else { return }
+            self.log("Sesi tidak terbuka dalam 12 detik")
+            self.status = .failed("\(name) tidak menjawab. Matikan kamera, cabut kabel, nyalakan lagi, lalu pasang kabelnya.")
+        }
     }
 
     private func detach() {
         camera?.delegate = nil
         camera = nil
+        sonyLoop?.cancel()
+        sonyLoop = nil
+        sony = nil
+        needsRemoteMode = false
+        isDiscovering = false
+        hasLoggedProperties = false
+        watchdog?.invalidate()
+        onAdvice?([])
         plan = nil
         isDownloading = false
         isFiring = false
@@ -186,30 +230,135 @@ final class TetheredCamera: NSObject {
 
     // MARK: Shutter jarak jauh
 
-    private func send(_ command: PTPCommand) async -> (response: PTPResponse?, data: Data, error: Error?) {
-        guard let camera else { return (nil, Data(), nil) }
+    /// Satu transaksi PTP. Selalu kembali, juga bila kamera berhenti menjawab.
+    @MainActor
+    private func send(_ command: PTPCommand, outData: Data? = nil) async -> PTPReply {
+        guard let camera else { return PTPReply(response: nil, problem: "Kamera terputus") }
         transaction &+= 1
         let packet = command.encoded(transaction: transaction)
-        return await withCheckedContinuation { continuation in
-            camera.requestSendPTPCommand(packet, outData: nil) { first, second, error in
+        let limit: Double = command.code == 0x1009 ? 60 : 15
+        let reply: PTPReply = await withCheckedContinuation { continuation in
+            var isDone = false
+            let finish: (PTPReply) -> Void = { reply in
+                guard !isDone else { return }
+                isDone = true
+                continuation.resume(returning: reply)
+            }
+            camera.requestSendPTPCommand(packet, outData: outData) { first, second, error in
                 // Urutan data dan respons berbeda di dokumentasi dan header, jadi dikenali dari isinya.
                 let response = PTPResponse(second) ?? PTPResponse(first)
-                let data = PTPResponse(second) != nil ? first : second
-                continuation.resume(returning: (response, data, error))
+                let data: Data
+                if PTPResponse(second) != nil { data = first }
+                else if PTPResponse(first) != nil { data = second }
+                else { data = first.count >= second.count ? first : second }
+                let reply = PTPReply(
+                    response: response, data: PTPReply.payload(data, of: command.code), problem: error?.localizedDescription
+                )
+                DispatchQueue.main.async { finish(reply) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + limit) {
+                finish(PTPReply(response: nil, problem: "Kamera tidak menjawab dalam \(Int(limit)) detik"))
+            }
+        }
+        record(command, outData, reply)
+        return reply
+    }
+
+    /// Status dibaca beberapa kali per detik, jadi hanya bacaan pertama dan kegagalannya yang dicatat.
+    private func record(_ command: PTPCommand, _ outData: Data?, _ reply: PTPReply) {
+        let isStatus = command.code == 0x9209
+        if isStatus, reply.isOK, hasLoggedProperties { return }
+        var line = String(format: "%04X", command.code)
+        line += command.parameters.map { String(format: " %X", $0) }.joined()
+        if let outData { line += " kirim " + outData.hex(limit: 16) }
+        line += reply.response.map { String(format: " > %04X", $0.code) } ?? " > tanpa kode"
+        if let problem = reply.problem { line += " (\(problem))" }
+        if !reply.data.isEmpty { line += " \(reply.data.count) byte " + reply.data.hex(limit: isStatus ? 6000 : 24) }
+        if isStatus, reply.isOK { hasLoggedProperties = true }
+        log(line)
+    }
+
+    /// Menanyakan kemampuan kamera, lalu memilih cara kerjanya.
+    @MainActor
+    private func discover() async {
+        guard sony == nil, plan == nil, !isDiscovering else { return }
+        isDiscovering = true
+        defer { isDiscovering = false }
+        let device = camera
+        var found: PTPDeviceInfo?
+        // Tepat setelah sesi terbuka, kamera kadang belum mau menjawab.
+        for attempt in 0..<5 where found == nil {
+            if attempt > 0 { try? await Task.sleep(nanoseconds: 1_000_000_000) }
+            guard device != nil, device === camera else { return }
+            found = PTPDeviceInfo(await send(PTPCommand(PTPCode.getDeviceInfo)).data)
+        }
+        guard device === camera, let info = found else { return }
+        log("\(info.manufacturer) \(info.model), \(info.operations.count) operasi")
+        if SonyRemote.isRemoteMode(info) {
+            startSony(name: device?.name ?? info.model)
+        } else if SonyRemote.isSony(info) {
+            needsRemoteMode = true
+            status = .failed(Self.remoteModeHelp)
+        } else {
+            plan = ShutterPlan.choose(for: info)
+            publish()
+        }
+    }
+
+    /// Sony: foto diambil dari memori kamera, bukan dari kartu, jadi katalog kartu diabaikan.
+    @MainActor
+    private func startSony(name: String) {
+        catalogTimer?.invalidate()
+        watchdog?.invalidate()
+        let remote = SonyRemote(link: { [weak self] command, data in
+            await self?.send(command, outData: data) ?? PTPReply(response: nil, problem: "Kamera terputus")
+        })
+        remote.onPhoto = { [weak self] name, data in self?.receive(data, name: name) }
+        remote.onTransfer = { [weak self] name in self?.transfer = name.map { "Mengambil \($0)" } }
+        sony = remote
+        status = .connecting(name)
+        sonyLoop = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await remote.connect()
+                    while !Task.isCancelled {
+                        try await remote.poll()
+                        guard let self, !Task.isCancelled else { return }
+                        if self.status != .ready(name) { self.status = .ready(name) }
+                        self.onAdvice?(remote.advice)
+                        try? await Task.sleep(nanoseconds: 300_000_000)
+                    }
+                } catch {
+                    guard let self, !Task.isCancelled else { return }
+                    let reason = (error as? SonyRemote.Failure)?.message ?? error.localizedDescription
+                    self.log("Terputus: \(reason)")
+                    self.status = .failed("\(reason). Menyambung ulang.")
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                }
             }
         }
     }
 
-    @MainActor
-    private func discoverShutter() async {
-        let result = await send(PTPCommand(PTPCode.getDeviceInfo))
-        plan = PTPDeviceInfo(result.data).flatMap(ShutterPlan.choose)
-        publish()
+    private func receive(_ data: Data, name: String) {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathExtension((name as NSString).pathExtension)
+        do {
+            try data.write(to: url)
+            onPhoto?(IncomingPhoto(fileURL: url, originalName: name))
+        } catch {
+            status = .failed("\(name) tidak bisa disimpan. Cek ruang kosong iPhone")
+        }
     }
 
     @MainActor
     func capture() async -> String? {
         guard camera != nil, status.isReady else { return "Kamera belum siap." }
+        if let sony {
+            guard !isFiring else { return nil }
+            isFiring = true
+            defer { isFiring = false }
+            return await sony.capture()
+        }
         guard let plan else { return "Tekan shutter di kamera. Model ini tidak menerima perintah dari iPhone." }
         guard !isFiring else { return nil }
         isFiring = true
@@ -219,14 +368,14 @@ final class TetheredCamera: NSObject {
             var tries = 0
             while true {
                 let result = await send(command)
-                if result.response?.isOK == true { break }
+                if result.isOK { break }
                 if result.response?.code == PTPCode.deviceBusy, tries < 10 {
                     tries += 1
                     try? await Task.sleep(nanoseconds: 300_000_000)
                     continue
                 }
                 failure = result.response.map { PTPCode.describe($0.code) }
-                    ?? result.error?.localizedDescription ?? "Kamera tidak menjawab"
+                    ?? result.problem ?? "Kamera tidak menjawab"
                 break
             }
             if failure != nil { break }
@@ -259,9 +408,17 @@ extension TetheredCamera: ICCameraDeviceDelegate {
         DispatchQueue.main.async {
             guard device === self.camera else { return }
             if let error {
-                self.status = .failed("Kamera tidak bisa dibuka: \(error.localizedDescription)")
+                self.log("Sesi gagal dibuka: \(error.localizedDescription)")
+                self.openAttempts += 1
+                if self.openAttempts < 3 {
+                    self.reopen(device)
+                } else {
+                    self.status = .failed("Kamera tidak bisa dibuka: \(error.localizedDescription)")
+                }
                 return
             }
+            self.log("Sesi terbuka")
+            self.watchdog?.invalidate()
             let name = device.name ?? "kamera"
             self.status = .reading(name, percent: 0)
             self.catalogTimer?.invalidate()
@@ -269,10 +426,30 @@ extension TetheredCamera: ICCameraDeviceDelegate {
                 guard let self, let camera = self.camera, case .reading = self.status else { return timer.invalidate() }
                 self.status = .reading(name, percent: camera.contentCatalogPercentCompleted)
             }
+            Task { @MainActor in await self.discover() }
         }
     }
 
-    func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {}
+    /// iOS menutup sesi saat aplikasi ke latar belakang; kamera masih terpasang ketika kembali.
+    func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {
+        DispatchQueue.main.async {
+            guard device === self.camera, self.isStarted else { return }
+            self.log("Sesi ditutup sistem")
+            self.sonyLoop?.cancel()
+            self.sonyLoop = nil
+            self.sony = nil
+            self.plan = nil
+            self.status = .connecting(device.name ?? "kamera")
+            self.reopen(device)
+        }
+    }
+
+    private func reopen(_ device: ICDevice) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, device === self.camera, self.isStarted, !device.hasOpenSession else { return }
+            device.requestOpenSession()
+        }
+    }
 
     func didRemove(_ device: ICDevice) {
         DispatchQueue.main.async { self.removed(device) }
@@ -280,17 +457,18 @@ extension TetheredCamera: ICCameraDeviceDelegate {
 
     func deviceDidBecomeReady(withCompleteContentCatalog device: ICCameraDevice) {
         DispatchQueue.main.async {
-            guard device === self.camera else { return }
+            guard device === self.camera, self.sony == nil else { return }
             self.catalogTimer?.invalidate()
-            self.status = .ready(device.name ?? "Kamera")
+            self.log("Katalog kartu selesai dibaca")
+            self.status = self.needsRemoteMode ? .failed(Self.remoteModeHelp) : .ready(device.name ?? "Kamera")
             self.enqueue(self.tracker.catalogReady())
-            Task { @MainActor in await self.discoverShutter() }
+            Task { @MainActor in await self.discover() }
         }
     }
 
     func cameraDevice(_ camera: ICCameraDevice, didAdd items: [ICCameraItem]) {
         DispatchQueue.main.async {
-            guard camera === self.camera else { return }
+            guard camera === self.camera, self.sony == nil else { return }
             var described: [CameraItem] = []
             for case let file as ICCameraFile in items {
                 let item = self.describe(file)
@@ -310,5 +488,11 @@ extension TetheredCamera: ICCameraDeviceDelegate {
     func cameraDeviceDidRemoveAccessRestriction(_ device: ICDevice) {}
     func cameraDeviceDidEnableAccessRestriction(_ device: ICDevice) {
         DispatchQueue.main.async { self.status = .failed("Perangkat terkunci. Buka kuncinya lalu sambungkan lagi.") }
+    }
+}
+
+private extension Data {
+    func hex(limit: Int) -> String {
+        prefix(limit).map { String(format: "%02X", $0) }.joined() + (count > limit ? "..." : "")
     }
 }

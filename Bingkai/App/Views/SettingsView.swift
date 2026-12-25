@@ -50,7 +50,8 @@ struct SettingsView: View {
                 }
                 Section("Kabel kamera") {
                     Text("iPhone dengan port Lightning butuh Lightning to USB Camera Adapter, atau kabel USB-C ke Lightning yang ditandai OTG. Kabel pengisi daya biasa tidak membuat iPhone membaca kamera. iPhone 15 ke atas cukup kabel USB-C.")
-                    Text("Di kamera, pilih mode USB PTP atau PC Connect bila ada pilihannya. Kosongkan kartu memori sebelum acara agar kamera cepat siap.")
+                    Text("Sony a7 IV: pilih Remote Shooting di MENU, Setup, USB, USB Connection Mode. Langkah lengkapnya ada di Cek kamera pada layar acara.")
+                    Text("Merek lain: pilih mode USB PTP atau PC Connect, dan kosongkan kartu memori sebelum acara agar kamera cepat siap.")
                 }
                 .font(.subheadline)
             }

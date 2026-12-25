@@ -143,6 +143,9 @@ final class Studio: ObservableObject {
         return boothTemplate.flatMap { $0.isPlain ? nil : $0.slotAspect(at: shot) }
     }
 
+    /// Bentuk tempat foto ke-`index` di frame yang dipilih tamu.
+    func slotAspect(at index: Int) -> Double { boothTemplate?.slotAspect(at: index) ?? 1.5 }
+
     func shotURL(at index: Int) -> URL? {
         guard machine.shots.indices.contains(index), let shot = boothShots[machine.shots[index]] else { return nil }
         return app.library.url(event, original: shot.file)

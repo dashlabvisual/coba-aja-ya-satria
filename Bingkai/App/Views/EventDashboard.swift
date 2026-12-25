@@ -8,58 +8,58 @@ struct EventDashboard: View {
     @EnvironmentObject private var account: GoogleAccount
     @EnvironmentObject private var uploads: UploadManager
     @EnvironmentObject private var printer: PrintService
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @StateObject private var studio: Studio
     @State private var running: FlowMode?
     @State private var sheet: Sheet?
     @State private var confirmDelete = false
     @State private var folderLink: URL?
+    private let onDelete: () -> Void
 
     enum Sheet: Identifiable {
-        case edit, uploads, settings
+        case edit, uploads, settings, camera
         case session(BoothSession)
         var id: String {
             switch self {
             case .edit: return "edit"
             case .uploads: return "uploads"
             case .settings: return "settings"
+            case .camera: return "camera"
             case .session(let session): return session.id.uuidString
             }
         }
     }
 
-    init(app: AppModel, event: BoothEvent) {
+    init(app: AppModel, event: BoothEvent, onDelete: @escaping () -> Void) {
+        self.onDelete = onDelete
         _studio = StateObject(wrappedValue: Studio(app: app, event: event))
     }
 
     private var event: BoothEvent { studio.event }
 
     var body: some View {
-        List {
-            Section {
-                ForEach(startOrder, id: \.self) { mode in
-                    Button { running = mode } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Mulai \(mode.label)").font(.headline)
-                            Text(mode == .live ? "Foto dari kamera langsung muncul dengan frame." : "Tamu mulai sendiri dengan hitung mundur.")
-                                .font(.subheadline).foregroundStyle(Color.secondary)
+        GeometryReader { proxy in
+            if proxy.size.width >= 640 {
+                HStack(spacing: 0) {
+                    List { start; readiness }.frame(width: 360)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(resultsTitle).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                            gallery
                         }
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 20)
+                        .padding(.trailing, 20)
                     }
                 }
-            }
-
-            Section("Kesiapan") {
-                Picker("Sumber foto", selection: $settings.cameraSource) {
-                    ForEach(CameraSource.allCases) { Text($0.label).tag($0) }
+            } else {
+                List {
+                    start
+                    readiness
+                    Section(resultsTitle) { gallery }
                 }
-                driveRow
-                if event.print.enabled { printerRow }
             }
-
-            Section { gallery } header: { Text(studio.sessions.isEmpty ? "Hasil" : "Hasil (\(studio.sessions.count))") }
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle(event.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -87,6 +87,7 @@ struct EventDashboard: View {
             case .edit: EventEditor(event: event, isNew: false) { _ in }
             case .uploads: UploadsView()
             case .settings: SettingsView()
+            case .camera: CameraCheck()
             case .session(let session): SessionDetail(studio: studio, session: session)
             }
         }
@@ -94,7 +95,7 @@ struct EventDashboard: View {
             Button("Hapus acara dan semua fotonya", role: .destructive) {
                 uploads.removeJobs { $0.eventID == event.id }
                 let target = event
-                dismiss()
+                onDelete()
                 library.delete(target)
             }
         } message: {
@@ -107,7 +108,50 @@ struct EventDashboard: View {
         #endif
     }
 
-    private var startOrder: [FlowMode] { event.mode == .live ? [.live, .booth] : [.booth, .live] }
+    private var resultsTitle: String { studio.sessions.isEmpty ? "Hasil" : "Hasil (\(studio.sessions.count))" }
+
+    /// Mode utama acara menjadi satu-satunya tombol menonjol; mode lainnya tetap satu ketukan.
+    private var start: some View {
+        let main = event.mode, other: FlowMode = main == .live ? .booth : .live
+        return Section {
+            VStack(spacing: 12) {
+                HStack(spacing: 16) {
+                    if let frame = studio.templates.first(where: { !$0.isPlain }) ?? studio.templates.first {
+                        TemplateThumbnail(template: frame, height: 110, showsName: false, eventName: event.name, date: event.date)
+                            .frame(maxWidth: 130)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(main.label).font(.title3.weight(.semibold))
+                        Text(main == .live ? "Foto dari kamera langsung muncul dengan frame." : "Tamu mulai sendiri dengan hitung mundur.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Button("Mulai \(main.label)") { running = main }.buttonStyle(PrimaryButtonStyle())
+                Button("Mulai \(other.label)") { running = other }.buttonStyle(QuietButtonStyle())
+            }
+            .padding(.vertical, 8)
+        }
+    }
+
+    private var readiness: some View {
+        Section("Kesiapan") {
+            Picker("Sumber foto", selection: $settings.cameraSource) {
+                ForEach(CameraSource.allCases) { Text($0.label).tag($0) }
+            }
+            Button { sheet = .camera } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Cek kamera")
+                    Text("Sambungkan dan coba satu foto sebelum tamu datang.").font(.footnote).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(.primary)
+            driveRow
+            if event.print.enabled { printerRow }
+        }
+    }
+
     private var pendingForEvent: Int { uploads.jobs.filter { $0.eventID == event.id && $0.state != .done }.count }
 
     @ViewBuilder private var driveRow: some View {

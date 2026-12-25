@@ -5,7 +5,7 @@ import SwiftUI
 /// Data contoh untuk tangkapan layar dan pengujian otomatis.
 /// Jalankan dengan argumen `-demo events|dashboard|live|booth|frames|editor`.
 struct Demo {
-    enum Screen: String { case events, dashboard, live, booth, choose, result, frames, editor, eventForm, print }
+    enum Screen: String { case events, dashboard, cable, live, booth, choose, result, frames, editor, eventForm, print }
     let screen: Screen
 
     static var requested: Demo? {
@@ -19,7 +19,7 @@ struct Demo {
         let defaults = UserDefaults(suiteName: "demo")!
         defaults.removePersistentDomain(forName: "demo")
         let app = try AppModel(root: root, defaults: defaults)
-        app.settings.cameraSource = .simulated
+        app.settings.cameraSource = screen == .cable ? .usb : .simulated
         var event = BoothEvent(name: "Contoh: Resepsi Aula Barat", date: Date(), mode: screen == .live ? .live : .booth)
         event.templateIDs = app.library.templates.map(\.id)
         event.capture.countdownSeconds = 3

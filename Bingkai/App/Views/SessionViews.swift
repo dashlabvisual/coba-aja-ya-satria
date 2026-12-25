@@ -6,24 +6,26 @@ struct GuestQR: View {
     @EnvironmentObject private var uploads: UploadManager
     let session: BoothSession
     var side: CGFloat = 200
+    /// QR di kiri dan keterangan di kanan, supaya foto mendapat lebih banyak tinggi layar.
+    var sideBySide = false
 
     private var link: URL? { session.guestLink ?? uploads.lateLinks[session.id] }
 
     var body: some View {
-        VStack(spacing: 10) {
-            if let link, let code = QRCode.image(link.absoluteString) {
+        if let link, let code = QRCode.image(link.absoluteString) {
+            let arrangement = sideBySide ? AnyLayout(HStackLayout(spacing: 18)) : AnyLayout(VStackLayout(spacing: 10))
+            arrangement {
                 Image(uiImage: code).interpolation(.none).resizable().scaledToFit()
                     .frame(width: side, height: side)
                     .padding(12)
                     .background(.white, in: RoundedRectangle(cornerRadius: 10))
                     .accessibilityLabel("Kode QR untuk membuka hasil di Google Drive")
                 Text(uploads.isGuestReady(session) ? "Pindai untuk mengunduh" : "Sedang diunggah. QR aktif begitu selesai.")
-                    .font(.subheadline).multilineTextAlignment(.center)
+                    .font(.subheadline).multilineTextAlignment(sideBySide ? .leading : .center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
-
-    var isAvailable: Bool { link != nil }
 }
 
 struct SessionDetail: View {

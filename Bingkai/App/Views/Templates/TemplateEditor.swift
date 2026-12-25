@@ -6,6 +6,7 @@ struct TemplateEditor: View {
     @EnvironmentObject private var library: Library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSize
+    @Environment(\.verticalSizeClass) private var verticalSize
     @State var template: FrameTemplate
     @State private var original: FrameTemplate
     @State private var selected: UUID?
@@ -23,8 +24,9 @@ struct TemplateEditor: View {
     var body: some View {
         NavigationStack {
             Group {
-                if horizontalSize == .regular {
-                    HStack(spacing: 0) { canvas; form.frame(width: 380) }
+                // Memakai size class, bukan ukuran: papan ketik mengubah ukuran dan akan menukar susunan saat mengetik.
+                if horizontalSize == .regular || verticalSize == .compact {
+                    HStack(spacing: 0) { canvas; form.frame(width: verticalSize == .compact ? 330 : 380) }
                 } else {
                     VStack(spacing: 0) { canvas.frame(height: 320); form }
                 }
