@@ -62,6 +62,21 @@ final class RenderingTests: XCTestCase {
         assertColor(pixel(result, 0.0845, 0.25), [255, 0, 0], "tidak ada celah di tepi lubang")
     }
 
+    func testLongEventNameStaysInsideStripMargins() {
+        let template = TemplateFactory.make(.strip3)
+        let long = TextTokens(eventName: "Resepsi Pernikahan Rani Wulandari & Dimas", date: tokens.date, sessionNumber: 1)
+        let image = Compositor.render(
+            template: template, photos: [], tokens: long, assets: .init(directory: folder), size: PixelSize(width: 600, height: 1800)
+        )
+        let margin = template.texts[0].rect.x
+        for x in [margin * 0.5, margin * 0.9, 1 - margin * 0.9, 1 - margin * 0.5] {
+            for step in 0..<40 {
+                let y = template.texts[0].rect.y + template.texts[0].rect.height * Double(step) / 40
+                assertColor(pixel(image, x, y), [255, 255, 255], "teks keluar batas di x=\(x)")
+            }
+        }
+    }
+
     func testFullPipelineWritesPrintReadyJPEGAndGIF() async throws {
         let shots = try [UIColor.red, .green, .blue].enumerated().map { index, color -> URL in
             let url = folder.appendingPathComponent("\(index).jpg")

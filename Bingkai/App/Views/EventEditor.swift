@@ -12,7 +12,7 @@ struct EventEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Nama acara, misalnya Resepsi Rani dan Dimas", text: $event.name)
+                    TextField("Nama acara", text: $event.name)
                     DatePicker("Tanggal", selection: $event.date, displayedComponents: .date)
                     Picker("Mode utama", selection: $event.mode) {
                         ForEach(FlowMode.allCases, id: \.self) { Text($0.label).tag($0) }

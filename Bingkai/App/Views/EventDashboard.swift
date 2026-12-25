@@ -43,7 +43,7 @@ struct EventDashboard: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Mulai \(mode.label)").font(.headline)
                             Text(mode == .live ? "Foto dari kamera langsung muncul dengan frame." : "Tamu mulai sendiri dengan hitung mundur.")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(Color.secondary)
                         }
                         .padding(.vertical, 6)
                     }
@@ -117,6 +117,7 @@ struct EventDashboard: View {
             Button { sheet = .settings } label: {
                 LabeledContent("Google Drive") { Text("Masuk") }
             }
+            .foregroundStyle(.primary)
         } else {
             Button { sheet = .uploads } label: {
                 VStack(alignment: .leading, spacing: 3) {

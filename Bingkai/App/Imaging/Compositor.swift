@@ -84,9 +84,13 @@ enum Compositor {
             ])
         }
         // Nama acara yang panjang dikecilkan sampai muat, tidak dipotong.
-        let natural = attributed().size()
-        let shrink = min(1, rect.width / max(natural.width, 1), rect.height / max(natural.height, 1))
-        pointSize *= shrink
+        // Lebar huruf serif iOS tidak sebanding dengan ukurannya, jadi perlu diukur ulang.
+        for _ in 0..<5 {
+            let natural = attributed().size()
+            let shrink = min(rect.width / max(natural.width, 1), rect.height / max(natural.height, 1))
+            if shrink >= 1 { break }
+            pointSize *= shrink * 0.995
+        }
         let string = attributed()
         let measured = string.size()
         string.draw(at: CGPoint(x: rect.midX - measured.width / 2, y: rect.midY - measured.height / 2))

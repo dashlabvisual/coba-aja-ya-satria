@@ -84,7 +84,7 @@ public enum PrintScaling: String, Codable, CaseIterable, Sendable {
     /// Seluruh gambar terlihat, sisanya putih.
     case fit
 
-    public var label: String { self == .fill ? "Penuh (potong tepi)" : "Utuh (tepi putih)" }
+    public var label: String { self == .fill ? "Tanpa tepi putih" : "Dengan tepi putih" }
 }
 
 /// Penempatan hasil di lembar kertas fisik. Strip 2x6 dicetak dua buah

@@ -10,7 +10,7 @@ Kamera --kabel--> iPhone --> frame + filter --> layar hasil
 
 ## Status
 
-Logika inti (tata letak, ukuran kertas, alur booth, antrean upload, perintah kamera) punya tes otomatis yang lulus. Kode aplikasi iOS baru diperiksa tipenya terhadap tiruan framework Apple di Linux; **belum pernah dikompilasi di Xcode maupun dicoba dengan kamera, printer, atau akun Google sungguhan**. Lakukan [uji sebelum acara](#uji-sebelum-acara) dulu.
+Aplikasi dikompilasi dan dites otomatis di Xcode 16 dan Xcode 26 lewat simulator, termasuk alur Live dan Booth dengan kamera simulasi. **Belum pernah dicoba dengan kamera, printer, atau akun Google sungguhan**, jadi lakukan [uji sebelum acara](#uji-sebelum-acara) dulu.
 
 ## Yang dibutuhkan
 
