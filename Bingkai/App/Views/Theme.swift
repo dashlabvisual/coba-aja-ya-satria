@@ -72,7 +72,20 @@ extension Section where Parent == SectionTitle, Footer == EmptyView, Content: Vi
 struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).foregroundStyle(Theme.note) }
+    var body: some View { Text(text).foregroundStyle(Theme.note).textCase(nil) }
+}
+
+/// Kolom isian dengan nama yang tetap terlihat setelah diisi.
+struct LabeledField<Field: View>: View {
+    let title: String
+    @ViewBuilder var field: Field
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(Theme.note).accessibilityHidden(true)
+            field.accessibilityLabel(title).frame(minHeight: 28)
+        }
+    }
 }
 
 struct EmptyState<Actions: View>: View {

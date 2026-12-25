@@ -55,7 +55,7 @@ struct EventDashboard: View {
                 List {
                     start
                     readiness
-                    Section(resultsTitle) { gallery }
+                    Section(title: resultsTitle) { gallery }
                 }
             }
         }

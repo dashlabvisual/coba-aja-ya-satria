@@ -75,7 +75,7 @@ struct TemplateEditor: View {
                 Section { Text("Ketuk foto atau teks di pratinjau untuk mengubahnya. Geser untuk memindahkan, tarik sudut kanan bawah untuk mengubah ukuran.").font(.subheadline).foregroundStyle(Theme.note) }
             }
             Section(title: "Frame") {
-                TextField("Nama frame", text: $template.name)
+                LabeledField(title: "Nama frame") { TextField("Nama frame", text: $template.name) }
                 LabeledContent("Ukuran", value: "\(template.paper.name) \(template.orientation.label.lowercased())")
                 ColorPicker("Warna latar", selection: color($template.background), supportsOpacity: false)
                 PhotosPicker(template.overlayFile == nil ? "Tambah PNG di atas foto" : "Ganti PNG di atas foto", selection: $picked, matching: .images)
@@ -121,7 +121,7 @@ struct TemplateEditor: View {
 
     private func textSection(_ index: Int) -> some View {
         Section {
-            TextField("Teks", text: $template.texts[index].text, axis: .vertical)
+            LabeledField(title: "Teks") { TextField("Tulis teks", text: $template.texts[index].text, axis: .vertical) }
             Picker("Huruf", selection: $template.texts[index].font) { ForEach(FrameFont.allCases, id: \.self) { Text($0.label).tag($0) } }
             LabeledContent("Ukuran") {
                 Slider(value: $template.texts[index].size, in: 0.01...0.2).accessibilityLabel("Ukuran huruf")

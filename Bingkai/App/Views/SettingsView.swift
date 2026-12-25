@@ -38,7 +38,7 @@ struct SettingsView: View {
                     if settings.hasPIN {
                         Button("Hapus PIN", role: .destructive) { settings.setPIN(nil) }
                     } else {
-                        SecureField("PIN baru, minimal 4 angka", text: $pin).keyboardType(.numberPad)
+                        LabeledField(title: "PIN baru") { SecureField("Minimal 4 angka", text: $pin).keyboardType(.numberPad) }
                         Button("Simpan PIN") {
                             settings.setPIN(pin)
                             pin = ""
@@ -78,8 +78,10 @@ struct SettingsView: View {
                         }
                     } message: { Text("Antrean upload berhenti sampai Anda masuk lagi.") }
             } else {
-                TextField("Client ID OAuth iOS", text: $settings.clientID, axis: .vertical)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled().font(.footnote.monospaced())
+                LabeledField(title: "Client ID OAuth iOS") {
+                    TextField("Tempel dari Google Cloud", text: $settings.clientID, axis: .vertical)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().font(.footnote.monospaced())
+                }
                 Button(account.isBusy ? "Menghubungkan" : "Masuk dengan Google") {
                     Task {
                         await account.signIn(clientID: settings.clientID)

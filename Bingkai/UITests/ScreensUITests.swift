@@ -56,7 +56,7 @@ final class ScreensUITests: XCTestCase {
         sleep(2)
         tap(app.buttons["Hitam putih"])
         let strip = app.buttons["Strip tiga foto, 3 foto"]
-        for _ in 0..<8 where !strip.isHittable { scrollFrames() }
+        for _ in 0..<8 where !isReachable(strip) { scrollFrames() }
         strip.tap()
         XCTAssertTrue(strip.isSelected, "frame yang diketuk harus terpilih")
         sleep(1)
@@ -113,6 +113,7 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Mulai Booth tamu"].waitForExistence(timeout: 10))
         sleep(2)
         shoot("kru-4-acara")
+        let main = app.buttons["Mulai Booth tamu"].frame
         let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sesi 4'")).firstMatch
         reveal(tile)
         tap(tile)
@@ -122,7 +123,7 @@ final class ScreensUITests: XCTestCase {
         tap(app.navigationBars["Sesi 4"].buttons["Selesai"])
 
         let check = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cek kamera'")).firstMatch
-        reveal(check)
+        reveal(check, inColumnOf: main)
         tap(check)
         tap(app.buttons["Coba ambil foto"])
         let arrived = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'sampai di iPhone'")).firstMatch
@@ -189,15 +190,23 @@ final class ScreensUITests: XCTestCase {
     }
 
     /// Menggulir sampai elemen terlihat utuh, seperti yang dilakukan orang sebelum mengetuk.
-    private func reveal(_ element: XCUIElement) {
+    /// Di layar lebar tiap kolom punya gulirannya sendiri, jadi `column` memilih kolomnya.
+    private func reveal(_ element: XCUIElement, inColumnOf column: CGRect? = nil) {
         let window = app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1)
-        for _ in 0..<8 where !(element.exists && element.isHittable && window.contains(element.frame)) { scrollDown() }
+        for _ in 0..<8 where !(isReachable(element) && window.contains(element.frame)) { scrollDown(x: column.map { $0.midX / window.width } ?? 0.55) }
+    }
+
+    /// XCTest gagal, bukan menjawab tidak, bila ditanya `isHittable` untuk elemen di luar layar.
+    private func isReachable(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let center = CGPoint(x: element.frame.midX, y: element.frame.midY)
+        return app.windows.firstMatch.frame.contains(center) && element.isHittable
     }
 
     /// Dari tengah agak kanan, supaya yang bergerak isi acara dan bukan kolom daftar.
-    private func scrollDown() {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.75))
-        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.35)))
+    private func scrollDown(x: CGFloat = 0.55) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.75))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.35)))
     }
 
     private func scrollFrames() {
@@ -212,6 +221,8 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "tidak ada: \(element)", line: line)
         guard element.exists else { return }
         assertInside(element, line: line)
+        // Lembar yang baru ditutup masih menghalangi selama animasinya.
+        for _ in 0..<10 where !isReachable(element) { usleep(300_000) }
         element.tap()
     }
 
@@ -228,6 +239,7 @@ final class ScreensUITests: XCTestCase {
     }
 
     private func shoot(_ name: String, audit: Bool = true) {
+        if audit { sleep(1) } // tunggu guliran dan animasi berhenti
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "\(name)-\(suffix)"
         attachment.lifetime = .keepAlways
