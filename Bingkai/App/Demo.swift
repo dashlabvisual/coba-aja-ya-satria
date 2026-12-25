@@ -23,6 +23,8 @@ struct Demo {
         var event = BoothEvent(name: "Contoh: Resepsi Aula Barat", date: Date(), mode: screen == .live ? .live : .booth)
         event.templateIDs = app.library.templates.map(\.id)
         event.capture.countdownSeconds = 3
+        // Simulator CI butuh beberapa detik per ketukan; waktu bawaan untuk tamu ada di CaptureSettings.
+        event.capture.reviewSeconds = 20
         event.print.sheet = .r4
         app.library.save(event)
         app.library.save(BoothEvent(name: "Contoh: Wisuda", date: Date().addingTimeInterval(-86_400 * 9)))

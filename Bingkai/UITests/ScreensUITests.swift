@@ -11,7 +11,10 @@ final class ScreensUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+    override func tearDown() {
+        if let run = testRun, run.failureCount > 0 { shoot("gagal-\(name.filter(\.isLetter))", audit: false) }
+        XCUIDevice.shared.orientation = .portrait
+    }
 
     func testGuestPortrait() { guest(.portrait) }
     func testGuestLandscape() { guest(.landscapeLeft) }
@@ -25,8 +28,9 @@ final class ScreensUITests: XCTestCase {
         app.launch()
         let check = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cek kamera'")).firstMatch
         XCTAssertTrue(check.waitForExistence(timeout: 20))
+        sleep(2) // kolom iPad masih bergerak sesaat setelah peluncuran
         reveal(check)
-        check.tap()
+        tap(check)
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         if system.waitForExistence(timeout: 5) { system.buttons.element(boundBy: system.buttons.count - 1).tap() }
         XCTAssertTrue(app.navigationBars["Cek kamera"].waitForExistence(timeout: 10))
