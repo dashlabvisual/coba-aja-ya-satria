@@ -37,6 +37,8 @@ final class TetheredCamera: NSObject {
 
     private static let remoteModeHelp = "Kamera belum di mode Remote Shooting. Di kamera: MENU, Setup, USB, USB Connection Mode, Remote Shooting. Lalu cabut dan pasang lagi kabelnya."
 
+    private static let silentHelp = "Kamera tersambung tetapi belum menjawab. Pastikan layar kamera menyala dan mode USB-nya benar, lalu cabut dan pasang lagi kabelnya."
+
     private var status: CameraStatus = .off { didSet { publish() } }
     private var transfer: String? { didSet { publish() } }
 
@@ -297,13 +299,18 @@ final class TetheredCamera: NSObject {
         defer { isDiscovering = false }
         let device = camera
         var found: PTPDeviceInfo?
-        // Tepat setelah sesi terbuka, kamera kadang belum mau menjawab.
-        for attempt in 0..<5 where found == nil {
-            if attempt > 0 { try? await Task.sleep(nanoseconds: 1_000_000_000) }
-            guard device != nil, device === camera else { return }
+        // Tepat setelah sesi terbuka, kamera kadang belum mau menjawab. Terus dicoba selama kabel terpasang.
+        var attempt = 0
+        while found == nil {
+            if attempt > 0 { try? await Task.sleep(nanoseconds: attempt < 5 ? 1_000_000_000 : 3_000_000_000) }
+            attempt += 1
+            guard let device, device === camera, device.hasOpenSession else { return }
             found = PTPDeviceInfo(await send(PTPCommand(PTPCode.getDeviceInfo)).data)
+            if found == nil, attempt == 5 { onAdvice?([Self.silentHelp]) }
         }
-        guard device === camera, let info = found else { return }
+        // Kabel bisa dilepas dan dipasang lagi selama menunggu; jangan sampai ada dua pembaca.
+        guard device === camera, sony == nil, plan == nil, let info = found else { return }
+        onAdvice?([])
         log("\(info.manufacturer) \(info.model), \(info.operations.count) operasi")
         if SonyRemote.isRemoteMode(info) {
             startSony(name: device?.name ?? info.model)
