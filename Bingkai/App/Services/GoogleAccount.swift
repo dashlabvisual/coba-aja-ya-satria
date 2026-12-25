@@ -1,5 +1,6 @@
 import AuthenticationServices
 import BingkaiCore
+import Combine
 import CryptoKit
 import Foundation
 import UIKit

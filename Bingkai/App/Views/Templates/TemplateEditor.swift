@@ -244,19 +244,20 @@ private struct TemplateCanvas: View {
             .rotationEffect(.degrees(rotation))
             .offset(x: r.x * canvas.width, y: r.y * canvas.height)
             .onTapGesture { selected = id }
-            .gesture(drag(rect, canvas: canvas) { start, dx, dy in
+            .gesture(drag(rect, canvas: canvas, selecting: id) { start, dx, dy in
                 UnitRect(x: start.x + dx, y: start.y + dy, width: start.width, height: start.height).clamped(minimum: 0.02)
-            }.onChanged { _ in selected = id })
+            })
             .accessibilityElement()
             .accessibilityLabel(label)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func drag(_ rect: Binding<UnitRect>, canvas: CGSize, change: @escaping (UnitRect, Double, Double) -> UnitRect) -> some Gesture {
+    private func drag(_ rect: Binding<UnitRect>, canvas: CGSize, selecting id: UUID? = nil, change: @escaping (UnitRect, Double, Double) -> UnitRect) -> some Gesture {
         DragGesture(minimumDistance: 3, coordinateSpace: .global)
             .onChanged { value in
                 let start = dragStart ?? rect.wrappedValue
                 dragStart = start
+                if let id { selected = id }
                 rect.wrappedValue = change(start, value.translation.width / canvas.width, value.translation.height / canvas.height)
             }
             .onEnded { _ in dragStart = nil }

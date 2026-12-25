@@ -106,6 +106,7 @@ struct NoticeBanner: View {
     }
 }
 
+@MainActor
 enum Feedback {
     static func tick() {
         AudioServicesPlaySystemSound(1103)

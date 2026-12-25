@@ -30,9 +30,11 @@ enum SamplePhoto {
                 let head = unit * 0.17
                 let top = size.height * 0.42 - (i % 2 == 0 ? unit * 0.03 : 0)
                 color.setFill()
-                UIBezierPath(roundedRect: CGRect(x: x - unit * 0.17, y: top + head * 0.95, width: unit * 0.34, height: size.height), cornerRadius: unit * 0.15).fill()
+                let body = CGRect(x: x - unit * 0.17, y: top + head * 0.95, width: unit * 0.34, height: size.height)
+                context.cgContext.addPath(CGPath.rounded(body, radius: unit * 0.15))
+                context.cgContext.fillPath()
                 skin.setFill()
-                UIBezierPath(ovalIn: CGRect(x: x - head / 2, y: top, width: head, height: head * 1.15)).fill()
+                context.cgContext.fillEllipse(in: CGRect(x: x - head / 2, y: top, width: head, height: head * 1.15))
             }
             if let label {
                 let font = UIFont.systemFont(ofSize: unit * 0.045, weight: .medium)

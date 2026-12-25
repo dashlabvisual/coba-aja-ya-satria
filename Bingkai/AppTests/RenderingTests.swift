@@ -112,6 +112,7 @@ final class RenderingTests: XCTestCase {
         XCTAssertEqual(mono[0], mono[2], accuracy: 4)
     }
 
+    @MainActor
     func testStripPrintsTwiceOn4RPage() {
         let art = solid(.red, 600, 1800)
         let sheet = PrintSheet.make(artwork: PixelSize(width: 600, height: 1800), artworkPaper: .strip)

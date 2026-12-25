@@ -12,6 +12,14 @@ extension RGBColor {
     }
 }
 
+extension CGPath {
+    /// CoreGraphics berhenti paksa bila radius melebihi setengah sisi, jadi dibatasi di sini.
+    static func rounded(_ rect: CGRect, radius: CGFloat) -> CGPath {
+        let safe = min(max(radius, 0), min(rect.width, rect.height) * 0.499)
+        return CGPath(roundedRect: rect, cornerWidth: safe, cornerHeight: safe, transform: nil)
+    }
+}
+
 /// Menyatukan foto dan frame menjadi satu gambar siap cetak.
 /// Urutan dari bawah: warna latar, gambar latar, foto, PNG frame, teks.
 enum Compositor {
@@ -58,7 +66,8 @@ enum Compositor {
         context.rotate(by: slot.rotation * .pi / 180)
         let local = CGRect(x: -rect.width / 2, y: -rect.height / 2, width: rect.width, height: rect.height)
         let radius = min(rect.width, rect.height) * min(max(slot.cornerRadius, 0), 0.5)
-        UIBezierPath(roundedRect: local, cornerRadius: radius).addClip()
+        context.addPath(CGPath.rounded(local, radius: radius))
+        context.clip()
         context.interpolationQuality = .high
         UIImage(cgImage: photo).draw(in: Fitting.fill(content: CGSize(width: photo.width, height: photo.height), in: local))
     }

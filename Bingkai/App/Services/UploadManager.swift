@@ -1,4 +1,5 @@
 import BingkaiCore
+import Combine
 import Foundation
 import Network
 import UIKit

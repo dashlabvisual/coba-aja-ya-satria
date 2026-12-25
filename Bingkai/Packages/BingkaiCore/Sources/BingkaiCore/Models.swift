@@ -1,6 +1,7 @@
 import Foundation
 
-public enum FlowMode: String, Codable, CaseIterable, Sendable {
+public enum FlowMode: String, Codable, CaseIterable, Sendable, Identifiable {
+    public var id: String { rawValue }
     /// Fotografer berkeliling: tiap foto dari kamera langsung diberi frame.
     case live
     /// Tamu melayani diri sendiri: mulai, hitung mundur, tinjau, hasil.

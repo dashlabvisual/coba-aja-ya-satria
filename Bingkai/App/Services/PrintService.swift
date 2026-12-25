@@ -1,4 +1,5 @@
 import BingkaiCore
+import Combine
 import UIKit
 
 enum PrintOutcome: Equatable {
@@ -77,7 +78,7 @@ final class PrintService: NSObject, ObservableObject {
     }
 
     func choosePrinter() async {
-        let picker = UIPrinterPickerController(initiallySelectedPrinter: settings.printerURL.map(UIPrinter.init(url:)))
+        let picker = UIPrinterPickerController(initiallySelectedPrinter: settings.printerURL.map { UIPrinter(url: $0) })
         let chosen: UIPrinter? = await withCheckedContinuation { continuation in
             var finished = false
             let completion: UIPrinterPickerController.CompletionHandler = { controller, selected, _ in

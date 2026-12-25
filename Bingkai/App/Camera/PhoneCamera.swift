@@ -45,6 +45,7 @@ final class PhoneCamera: NSObject, ObservableObject {
         report(.ready(position == .front ? "Kamera depan iPhone" : "Kamera belakang iPhone"))
     }
 
+    @MainActor
     func capture() -> String? {
         guard session.isRunning else { return "Kamera iPhone belum siap." }
         let orientation = Self.currentOrientation
@@ -58,6 +59,7 @@ final class PhoneCamera: NSObject, ObservableObject {
         return nil
     }
 
+    @MainActor
     static var currentOrientation: AVCaptureVideoOrientation {
         switch UIApplication.shared.activeWindow?.windowScene?.interfaceOrientation {
         case .landscapeLeft: return .landscapeLeft

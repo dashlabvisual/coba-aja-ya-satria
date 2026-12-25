@@ -1,4 +1,5 @@
 import BingkaiCore
+import Combine
 import Foundation
 
 /// Akar ketergantungan aplikasi. Dibuat sekali saat peluncuran.

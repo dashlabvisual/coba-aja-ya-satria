@@ -182,8 +182,6 @@ struct EventDashboard: View {
     #endif
 }
 
-extension FlowMode: Identifiable { public var id: String { rawValue } }
-
 struct SessionTile: View {
     @EnvironmentObject private var uploads: UploadManager
     @ObservedObject var studio: Studio

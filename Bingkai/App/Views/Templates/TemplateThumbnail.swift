@@ -48,7 +48,8 @@ struct TemplateThumbnail: View {
         image = rendered
     }
 
-    static func render(_ template: FrameTemplate, filter: PhotoFilter, tokens: TextTokens, assets: URL, longest: CGFloat) -> UIImage {
+    // Dipanggil dari latar belakang, jadi tidak ikut isolasi main actor milik View.
+    nonisolated static func render(_ template: FrameTemplate, filter: PhotoFilter, tokens: TextTokens, assets: URL, longest: CGFloat) -> UIImage {
         let aspect = template.paper.aspect(template.orientation)
         let width = aspect >= 1 ? longest : longest * aspect
         let size = PixelSize(width: max(Int(width), 40), height: max(Int(width / aspect), 40))
