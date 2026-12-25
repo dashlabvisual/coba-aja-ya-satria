@@ -28,6 +28,7 @@ public struct CatalogTracker: Sendable {
 
     public init() {}
 
+    /// - Parameter deviceID: penanda yang tetap sama saat kabel dipasang ulang, misalnya nama model.
     public mutating func connect(deviceID: String) {
         current = deviceID
         isReady = false
@@ -55,8 +56,12 @@ public struct CatalogTracker: Sendable {
         guard let current, !isReady else { return [] }
         isReady = true
         defer { pending = [] }
-        if known[current] == nil {
-            known[current] = Set(pending.map(Self.key))
+        let catalog = Set(pending.map(Self.key)), before = known[current]
+        // iOS tidak memberi nomor seri, jadi ID-nya hanya nama model. Kartu yang sama sekali
+        // tidak berisi foto yang dikenal berarti kartu atau kamera lain: isinya tidak diimpor.
+        let isOtherCard = before.map { !$0.isEmpty && !catalog.isEmpty && $0.isDisjoint(with: catalog) } ?? true
+        if isOtherCard {
+            known[current] = catalog
             return []
         }
         return absorb(pending, device: current)

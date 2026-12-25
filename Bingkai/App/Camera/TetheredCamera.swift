@@ -74,7 +74,7 @@ final class TetheredCamera: NSObject {
         camera = device
         device.delegate = self
         status = .connecting(device.name ?? "kamera")
-        tracker.connect(deviceID: device.persistentIDString ?? device.name ?? "kamera")
+        tracker.connect(deviceID: device.name ?? "kamera")
         device.requestOpenSession()
     }
 

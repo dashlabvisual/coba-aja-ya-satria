@@ -120,6 +120,29 @@ final class CameraCatalogTests: XCTestCase {
         XCTAssertEqual(tracker.catalogReady().map(\.name), ["IMG_2.JPG"])
     }
 
+    func testOldPhotosOnAnotherCardAreNotImported() {
+        var tracker = CatalogTracker()
+        tracker.connect(deviceID: "cam")
+        _ = tracker.added([item("IMG_1.JPG")])
+        _ = tracker.catalogReady()
+        tracker.disconnect()
+        // Bodi kedua dengan model sama, atau kartu yang ditukar.
+        tracker.connect(deviceID: "cam")
+        _ = tracker.added([item("IMG_801.JPG"), item("IMG_802.JPG")])
+        XCTAssertTrue(tracker.catalogReady().isEmpty)
+        XCTAssertEqual(tracker.added([item("IMG_803.JPG")]).map(\.name), ["IMG_803.JPG"])
+    }
+
+    func testFirstPhotosOnEmptyCardAreRecovered() {
+        var tracker = CatalogTracker()
+        tracker.connect(deviceID: "cam")
+        _ = tracker.catalogReady()
+        tracker.disconnect()
+        tracker.connect(deviceID: "cam")
+        _ = tracker.added([item("IMG_1.JPG")])
+        XCTAssertEqual(tracker.catalogReady().map(\.name), ["IMG_1.JPG"])
+    }
+
     func testReusedFileNameAfterFormatIsNew() {
         var tracker = CatalogTracker()
         tracker.connect(deviceID: "cam")
