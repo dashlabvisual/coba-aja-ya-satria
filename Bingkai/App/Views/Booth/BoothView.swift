@@ -12,6 +12,7 @@ struct BoothView: View {
     @State private var asksExit = false
     @State private var pin = ""
     @State private var wrongPIN = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: UUID?
     @State private var copies = 1
 
@@ -112,7 +113,7 @@ struct BoothView: View {
                 if layout.isRoomy {
                     frameGrid(templates, current: current)
                 } else {
-                    frameCarousel(templates, current: current)
+                    frameCarousel(templates, current: current, layout: layout)
                 }
             }
         } panel: { layout in
@@ -132,20 +133,30 @@ struct BoothView: View {
         GuestText(count > 1 ? "Pilih frame" : "Pilih warna", size: 30, serif: true).accessibilityAddTraits(.isHeader)
     }
 
-    private func frameCarousel(_ templates: [FrameTemplate], current: FrameTemplate) -> some View {
+    private func frameCarousel(_ templates: [FrameTemplate], current: FrameTemplate, layout: StageLayout) -> some View {
         GeometryReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .center, spacing: 20) {
-                    ForEach(templates) { template in
-                        // Selalu menyisakan tepi frame berikutnya, supaya jelas bisa digeser.
-                        let aspect = CGFloat(template.paper.aspect(template.orientation))
-                        frameButton(template, height: max(min(proxy.size.height - 48, proxy.size.width * 0.72 / aspect), 60),
-                                    isOn: template.id == current.id)
+            ScrollViewReader { scroller in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .center, spacing: 20) {
+                        ForEach(templates) { template in
+                            // Selalu menyisakan tepi frame berikutnya, supaya jelas bisa digeser.
+                            let aspect = CGFloat(template.paper.aspect(template.orientation))
+                            frameButton(template, height: max(min(proxy.size.height - 48, proxy.size.width * 0.72 / aspect), 60),
+                                        isOn: template.id == current.id)
+                                .id(template.id)
+                        }
                     }
+                    .padding(.horizontal, layout.margin)
+                    .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
                 }
-                .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
+                // Frame terpilih selalu utuh di tengah, sisanya terlihat separuh di tepi.
+                .onAppear { scroller.scrollTo(current.id, anchor: .center) }
+                .onChange(of: current.id) { id in withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { scroller.scrollTo(id, anchor: .center) } }
             }
         }
+        // Korsel sampai ke tepi layar, bukan terpotong di garis margin.
+        .padding(.leading, -layout.margin)
+        .padding(.trailing, layout.isWide ? 0 : -layout.margin)
     }
 
     private func frameGrid(_ templates: [FrameTemplate], current: FrameTemplate) -> some View {

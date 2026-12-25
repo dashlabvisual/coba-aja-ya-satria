@@ -38,7 +38,9 @@ enum SamplePhoto {
             }
             if let label {
                 let font = UIFont.systemFont(ofSize: unit * 0.045, weight: .medium)
-                (label as NSString).draw(at: CGPoint(x: unit * 0.04, y: unit * 0.04), withAttributes: [.font: font, .foregroundColor: palette.ground])
+                let text = label as NSString, attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: palette.ground]
+                // Di tengah atas, supaya nama tetap utuh saat foto dipotong oleh frame.
+                text.draw(at: CGPoint(x: (size.width - text.size(withAttributes: attributes).width) / 2, y: size.height * 0.12), withAttributes: attributes)
             }
         }
     }

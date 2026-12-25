@@ -25,7 +25,7 @@ final class ScreensUITests: XCTestCase {
         app.launch()
         let check = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cek kamera'")).firstMatch
         XCTAssertTrue(check.waitForExistence(timeout: 20))
-        for _ in 0..<6 where !check.isHittable { app.swipeUp() }
+        reveal(check)
         check.tap()
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         if system.waitForExistence(timeout: 5) { system.buttons.element(boundBy: system.buttons.count - 1).tap() }
@@ -33,9 +33,9 @@ final class ScreensUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Coba ambil foto"].isEnabled, "tanpa kamera tombol uji harus mati")
         shoot("kru-12-kamera-kabel")
         let guide = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Remote Shooting'")).firstMatch
-        for _ in 0..<4 where !guide.exists { app.swipeUp() }
+        for _ in 0..<4 where !guide.exists { scrollDown() }
         XCTAssertTrue(guide.exists)
-        app.swipeUp()
+        scrollDown()
         shoot("kru-13-panduan-a7iv")
         tap(app.navigationBars["Cek kamera"].buttons["Selesai"])
     }
@@ -114,7 +114,7 @@ final class ScreensUITests: XCTestCase {
         sleep(2)
         shoot("kru-4-acara")
         let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sesi 4'")).firstMatch
-        for _ in 0..<4 where !tile.isHittable { app.swipeUp() }
+        reveal(tile)
         tap(tile)
         XCTAssertTrue(app.navigationBars["Sesi 4"].waitForExistence(timeout: 10))
         sleep(1)
@@ -122,11 +122,11 @@ final class ScreensUITests: XCTestCase {
         tap(app.navigationBars["Sesi 4"].buttons["Selesai"])
 
         let check = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cek kamera'")).firstMatch
-        for _ in 0..<6 where !check.isHittable { app.swipeUp() }
+        reveal(check)
         tap(check)
         tap(app.buttons["Coba ambil foto"])
         let arrived = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'sampai di iPhone'")).firstMatch
-        for _ in 0..<4 where !arrived.waitForExistence(timeout: 4) { app.swipeUp() }
+        for _ in 0..<4 where !arrived.waitForExistence(timeout: 4) { scrollDown() }
         XCTAssertTrue(arrived.exists, "foto uji harus tampil")
         shoot("kru-6-cek-kamera")
         tap(app.navigationBars["Cek kamera"].buttons["Selesai"])
@@ -186,6 +186,18 @@ final class ScreensUITests: XCTestCase {
         let back = app.navigationBars.buttons.element(boundBy: 0)
         if back.exists { back.tap() }
         XCTAssertTrue(app.buttons["Acara baru"].waitForExistence(timeout: 10))
+    }
+
+    /// Menggulir sampai elemen terlihat utuh, seperti yang dilakukan orang sebelum mengetuk.
+    private func reveal(_ element: XCUIElement) {
+        let window = app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1)
+        for _ in 0..<8 where !(element.exists && element.isHittable && window.contains(element.frame)) { scrollDown() }
+    }
+
+    /// Dari tengah agak kanan, supaya yang bergerak isi acara dan bukan kolom daftar.
+    private func scrollDown() {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.75))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.35)))
     }
 
     private func scrollFrames() {

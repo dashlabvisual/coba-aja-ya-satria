@@ -28,16 +28,17 @@ struct RootView: View {
                         NavigationLink(value: event.id) { EventRow(event: event) }
                     }
                 }
+                // Baris biasa, bukan bilah bawah: bilah bawah hilang di iPhone besar yang direbahkan.
+                Section {
+                    Button("Frame") { sheet = .frames }
+                    Button("Pengaturan") { sheet = .settings }
+                }
+                .foregroundStyle(.primary)
             }
             .navigationTitle("Acara")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { sheet = .newEvent } label: { Label("Acara baru", systemImage: "plus") }
-                }
-                ToolbarItemGroup(placement: .bottomBar) {
-                    Button("Frame") { sheet = .frames }
-                    Spacer()
-                    Button("Pengaturan") { sheet = .settings }
                 }
             }
         } detail: {
@@ -90,7 +91,7 @@ private struct EventRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(event.name).font(.headline)
+            Text(event.name).font(.headline).foregroundStyle(Color.primary)
             Text(detail).font(.subheadline).foregroundStyle(Theme.note)
         }
         .padding(.vertical, 4)

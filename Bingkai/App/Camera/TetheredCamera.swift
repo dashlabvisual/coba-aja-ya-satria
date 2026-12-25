@@ -64,6 +64,16 @@ final class TetheredCamera: NSObject {
     // MARK: Siklus hidup
 
     func start() {
+        #if targetEnvironment(simulator)
+        // Simulator punya kelas ini tanpa fungsi izinnya; memanggilnya menghentikan aplikasi.
+        log("Simulator tidak menyediakan akses kamera kabel")
+        status = .failed("Kamera kabel hanya bisa dipakai di iPhone atau iPad asli. Pilih Simulasi untuk mencoba alurnya.")
+        #else
+        requestAccess()
+        #endif
+    }
+
+    private func requestAccess() {
         isStarted = true
         status = .searching
         browser.requestContentsAuthorization { [weak self] contents in
@@ -91,6 +101,7 @@ final class TetheredCamera: NSObject {
     }
 
     func stop() {
+        guard isStarted else { return status = .off }
         isStarted = false
         if browser.isBrowsing { browser.stop() }
         camera?.requestCloseSession()

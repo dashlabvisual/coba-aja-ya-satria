@@ -68,6 +68,7 @@ jobs:
       - name: Telusuri layar di iPhone
         run: |
           set -o pipefail
+          xcrun simctl bootstatus "$PHONE" -b >/dev/null
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$PHONE" -only-testing:BingkaiUITests -resultBundlePath phone.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
             | grep -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
@@ -76,6 +77,8 @@ jobs:
         run: |
           set -o pipefail
           [ -d build/Build/Products ] || exit 0
+          xcrun simctl shutdown "$PHONE" || true
+          xcrun simctl bootstatus "$TABLET" -b >/dev/null
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$TABLET" -only-testing:BingkaiUITests -resultBundlePath tablet.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
             | grep -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
