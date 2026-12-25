@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Persegi ternormalisasi (0...1) relatif terhadap kanvas, titik asal kiri atas.

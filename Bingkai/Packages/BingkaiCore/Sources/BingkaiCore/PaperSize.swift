@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Ukuran kertas cetak. Disimpan dalam milimeter, sisi pendek selalu `shortMM`.
