@@ -104,6 +104,13 @@ jobs:
                END {for (i=1;i<=k;i++) {p=o[i]; printf "CPU proses %s, %s sampai %s: rata-rata %.0f%%, puncak %.0f%%, tinggi %d dari %d\n", p, a[p], z[p], t[p]/n[p], m[p], h[p], n[p]}}' cpu.log
           for f in sample-*.txt; do [ -f "$f" ] && { echo "SAMPEL $f"; sed -n '/Call graph/,/Total number/p' "$f" | cut -c1-200 | head -90; }; done
           true
+      - name: Jejak sementara
+        if: ${{ !cancelled() }}
+        run: |
+          for d in "$PHONE" "$TABLET"; do
+            xcrun simctl bootstatus "$d" -b >/dev/null || true
+            echo "JEJAKAPP $d"; xcrun simctl spawn "$d" log show --last 90m --style compact --predicate 'subsystem == "bingkai.jejak"' | cut -c1-23,60-200 | tail -3000
+          done
       - name: Laporan aplikasi berhenti
         if: ${{ !cancelled() }}
         run: |
@@ -143,6 +150,17 @@ jobs:
 
   # Sementara: mengulang "Cek kamera" puluhan kali di iPad Pro.
   selidik:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPad-Pro-13-inch
+            only: SelidikUITests
+            extra: ""
+          - device: Pro-Max
+            only: ScreensUITests/testGuestLandscape
+            extra: -test-iterations 8
+    name: selidik ${{ matrix.device }}
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -152,15 +170,15 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           set -o pipefail
-          RT=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; m=max(r,key=lambda x:[int(v) for v in x["version"].split(".")]); print(m["identifier"], [d["identifier"] for d in m["supportedDeviceTypes"] if "iPad-Pro-13-inch" in d["identifier"]][-1])')
+          RT=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; m=max(r,key=lambda x:[int(v) for v in x["version"].split(".")]); print(m["identifier"], [d["identifier"] for d in m["supportedDeviceTypes"] if "${{ matrix.device }}" in d["identifier"]][-1])')
           read -r RUNTIME TYPE <<< "$RT"
           ID=$(xcrun simctl create Selidik "$TYPE" "$RUNTIME"); echo "ID=$ID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$ID" -b >/dev/null
           (while sleep 10; do ps -A -o %cpu= -o comm= | awk -v t="$(date -u +%H:%M:%S)" '/\/Bingkai.app\/Bingkai$/ {print "CPU", t, $1}'; done) > cpu.log 2>/dev/null &
           xcodebuild test -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build -destination "id=$ID" \
-            -only-testing:BingkaiUITests/SelidikUITests CODE_SIGNING_ALLOWED=NO 2>&1 \
+            -only-testing:BingkaiUITests/${{ matrix.only }} ${{ matrix.extra }} CODE_SIGNING_ALLOWED=NO 2>&1 \
             | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |JEJAK|idle notification|notification not received"
       - if: ${{ !cancelled() }}
         run: |
           cat cpu.log || true
-          xcrun simctl spawn "$ID" log show --last 60m --style compact --predicate 'subsystem == "bingkai.jejak"' | cut -c1-23,60-300 | tail -4000
+          xcrun simctl spawn "$ID" log show --last 60m --style compact --predicate 'subsystem == "bingkai.jejak"' | cut -c1-23,60-300 | tail -6000
