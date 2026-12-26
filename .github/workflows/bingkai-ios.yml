@@ -35,7 +35,7 @@ jobs:
             phone: Pro-Max
             tablet: iPad-Pro-13-inch
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: Bingkai
@@ -59,7 +59,7 @@ jobs:
           set -o pipefail
           run() {
             xcodebuild "$1" -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
-              CODE_SIGNING_ALLOWED=NO "${@:2}" 2>&1 | tee -a build.log | grep -E "error:|XCTAssert|Test Case.*(passed|failed)|\*\* |AUDIT" || {
+              CODE_SIGNING_ALLOWED=NO "${@:2}" 2>&1 | tee -a build.log | grep --line-buffered -E "error:|XCTAssert|Test Case.*(passed|failed)|\*\* |AUDIT" || {
                 grep -E "error:" build.log | sort -u | head -9 | sed -E 's|.*/Bingkai/||' | while read -r l; do echo "::error::$l"; done
                 return 1; }
           }
@@ -71,7 +71,7 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b >/dev/null
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$PHONE" -only-testing:BingkaiUITests -resultBundlePath phone.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | grep -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
+            | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
       - name: Telusuri layar di iPad
         if: ${{ !cancelled() }}
         run: |
@@ -81,7 +81,7 @@ jobs:
           xcrun simctl bootstatus "$TABLET" -b >/dev/null
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$TABLET" -only-testing:BingkaiUITests -resultBundlePath tablet.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | grep -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
+            | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
       - name: Laporan aplikasi berhenti
         if: ${{ !cancelled() }}
         run: |
