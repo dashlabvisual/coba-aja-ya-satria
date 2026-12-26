@@ -170,8 +170,12 @@ final class ScreensUITests: XCTestCase {
         let name = app.textFields["Nama acara"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars["Acara baru"].buttons["Simpan"].isEnabled, "acara tanpa nama tidak boleh disimpan")
-        // Mengetuk nama kolom, bukan isinya, harus tetap membuka papan ketik.
-        name.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0)).withOffset(CGVector(dx: 0, dy: -12)).tap()
+        // Tegak: ketuk nama kolomnya. Rebah: ketuk isiannya. Keduanya harus membuka papan ketik.
+        // Bingkai kolom sudah mencakup namanya: nama di atas, isian 28 pt di bawah.
+        XCTAssertGreaterThanOrEqual(name.frame.height.rounded(), 44, "kolom terlalu pendek untuk jari")
+        let onLabel = suffix == "tegak"
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: onLabel ? 0 : 1))
+            .withOffset(CGVector(dx: 0, dy: onLabel ? 9 : -14)).tap()
         name.typeText("Uji coba")
         tap(app.navigationBars["Acara baru"].buttons["Simpan"])
         XCTAssertTrue(app.staticTexts["Belum ada hasil"].waitForExistence(timeout: 10) || app.navigationBars["Uji coba"].exists)
