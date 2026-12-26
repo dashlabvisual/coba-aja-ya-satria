@@ -127,7 +127,7 @@ final class ScreensUITests: XCTestCase {
         tap(app.navigationBars["Sesi 4"].buttons["Selesai"])
 
         let check = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cek kamera'")).firstMatch
-        reveal(check, inColumnOf: main)
+        reveal(check, inColumnOf: main, above: true)
         tap(check)
         tap(app.buttons["Coba ambil foto"])
         let arrived = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'sampai di iPhone'")).firstMatch
@@ -193,11 +193,16 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Acara baru"].waitForExistence(timeout: 10))
     }
 
-    /// Menggulir sampai elemen terlihat utuh, seperti yang dilakukan orang sebelum mengetuk.
+    /// Menggulir sampai elemen terlihat utuh di bawah bilah judul, seperti yang dilakukan orang sebelum mengetuk.
     /// Di layar lebar tiap kolom punya gulirannya sendiri, jadi `column` memilih kolomnya.
-    private func reveal(_ element: XCUIElement, inColumnOf column: CGRect? = nil) {
-        let window = app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1)
-        for _ in 0..<8 where !(isReachable(element) && window.contains(element.frame)) { scrollDown(x: column.map { $0.midX / window.width } ?? 0.55) }
+    /// `above`: arah mencari bila barisnya sudah terlewat dan dilepas dari daftar.
+    private func reveal(_ element: XCUIElement, inColumnOf column: CGRect? = nil, above: Bool = false) {
+        let window = app.windows.firstMatch.frame
+        let top = app.navigationBars.firstMatch.frame.maxY
+        let visible = CGRect(x: 0, y: top, width: window.width, height: window.height - top).insetBy(dx: -1, dy: -1)
+        for _ in 0..<8 where !(isReachable(element) && visible.contains(element.frame)) {
+            scroll(up: element.exists ? element.frame.minY < top : above, x: column.map { $0.midX / window.width } ?? 0.55)
+        }
     }
 
     /// XCTest gagal, bukan menjawab tidak, bila ditanya `isHittable` untuk elemen di luar layar.
@@ -207,10 +212,12 @@ final class ScreensUITests: XCTestCase {
         return app.windows.firstMatch.frame.contains(center) && element.isHittable
     }
 
+    private func scrollDown() { scroll(up: false, x: 0.55) }
+
     /// Dari tengah agak kanan, supaya yang bergerak isi acara dan bukan kolom daftar.
-    private func scrollDown(x: CGFloat = 0.55) {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.75))
-        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.35)))
+    private func scroll(up: Bool, x: CGFloat) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: up ? 0.35 : 0.75))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: up ? 0.75 : 0.35)))
     }
 
     private func scrollFrames() {
