@@ -1,20 +1,6 @@
 import AudioToolbox
 import BingkaiCore
-import os
 import SwiftUI
-
-/// Sementara: jejak untuk menyelidiki ketukan yang tidak membuka layar. Diam di versi rilis.
-enum Trace {
-    #if DEBUG
-    private static let logger = Logger(subsystem: "bingkai.jejak", category: "layar")
-    #endif
-    static func note(_ text: @autoclosure () -> String) {
-        #if DEBUG
-        let line = text()
-        logger.notice("\(line, privacy: .public)")
-        #endif
-    }
-}
 
 /// Identitas visual: kamar gelap. Layar tamu hampir hitam agar foto menjadi satu-satunya
 /// yang terang, dengan satu aksen merah lampu pengaman yang hanya dipakai untuk aksi utama.

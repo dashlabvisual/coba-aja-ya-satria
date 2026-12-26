@@ -38,9 +38,7 @@ struct EventDashboard: View {
     private var event: BoothEvent { studio.event }
 
     var body: some View {
-        let _ = Trace.note("gambar dasbor, sheet \(sheet?.id ?? "-")")
         GeometryReader { proxy in
-            let _ = Trace.note("lebar \(proxy.size.width)")
             if proxy.size.width >= 640 {
                 HStack(spacing: 0) {
                     List { start; readiness }.frame(width: 360)
@@ -141,7 +139,7 @@ struct EventDashboard: View {
             Picker("Sumber foto", selection: $settings.cameraSource) {
                 ForEach(CameraSource.allCases) { Text($0.label).tag($0) }
             }
-            Button { Trace.note("aksi kamera, sheet \(sheet?.id ?? "-")"); sheet = .camera } label: {
+            Button { sheet = .camera } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Cek kamera")
                     Text("Sambungkan dan coba satu foto sebelum tamu datang.").font(.footnote).foregroundStyle(Theme.note)
@@ -160,7 +158,7 @@ struct EventDashboard: View {
         if !event.drive.enabled {
             LabeledContent("Google Drive", value: "Dimatikan untuk acara ini")
         } else if !account.isSignedIn {
-            Button { Trace.note("aksi drive, sheet \(sheet?.id ?? "-")"); sheet = .settings } label: {
+            Button { sheet = .settings } label: {
                 LabeledContent("Google Drive") { Text("Masuk") }
             }
             .foregroundStyle(.primary)
