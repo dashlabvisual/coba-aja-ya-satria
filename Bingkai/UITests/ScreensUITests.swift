@@ -117,7 +117,7 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Mulai Booth tamu"].waitForExistence(timeout: 10))
         sleep(2)
         shoot("kru-4-acara")
-        let main = app.buttons["Mulai Booth tamu"].frame
+        let main = app.buttons["Mulai Booth tamu"].frame.midX / app.windows.firstMatch.frame.width
         let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sesi 4'")).firstMatch
         reveal(tile)
         tap(tile)
@@ -127,7 +127,8 @@ final class ScreensUITests: XCTestCase {
         tap(app.navigationBars["Sesi 4"].buttons["Selesai"])
 
         let check = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cek kamera'")).firstMatch
-        reveal(check, inColumnOf: main, above: true)
+        for _ in 0..<3 { drag(x: main, from: 0.35, to: 0.85) } // kembali ke atas: baris yang terlewat dilepas dari daftar
+        reveal(check, x: main)
         tap(check)
         tap(app.buttons["Coba ambil foto"])
         let arrived = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'sampai di iPhone'")).firstMatch
@@ -141,6 +142,7 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Ubah acara"].waitForExistence(timeout: 10))
         shoot("kru-6-ubah-acara")
         tap(app.navigationBars["Ubah acara"].buttons["Batal"])
+        for _ in 0..<20 where app.navigationBars["Ubah acara"].exists { usleep(300_000) }
 
         showEventList()
         shoot("kru-7-daftar")
@@ -187,21 +189,25 @@ final class ScreensUITests: XCTestCase {
 
     /// Di iPhone daftar acara ada di balik tombol kembali; di iPad sudah terlihat di kolom kiri.
     private func showEventList() {
-        if app.buttons["Acara baru"].firstMatch.isHittable { return }
+        // Lembar yang sedang menutup masih menghalangi. Tombol kembali di iPad menyembunyikan kolom, jadi jangan terburu-buru.
+        let new = app.buttons["Acara baru"].firstMatch
+        _ = new.waitForExistence(timeout: 3)
+        for _ in 0..<10 where new.exists && !isReachable(new) { usleep(300_000) }
+        if isReachable(new) { return }
         let back = app.navigationBars.buttons.element(boundBy: 0)
         if back.exists { back.tap() }
         XCTAssertTrue(app.buttons["Acara baru"].waitForExistence(timeout: 10))
     }
 
-    /// Menggulir sampai elemen terlihat utuh di bawah bilah judul, seperti yang dilakukan orang sebelum mengetuk.
-    /// Di layar lebar tiap kolom punya gulirannya sendiri, jadi `column` memilih kolomnya.
-    /// `above`: arah mencari bila barisnya sudah terlewat dan dilepas dari daftar.
-    private func reveal(_ element: XCUIElement, inColumnOf column: CGRect? = nil, above: Bool = false) {
+    /// Menggulir turun sampai elemen terlihat utuh di bawah bilah judul, seperti yang dilakukan orang sebelum mengetuk.
+    /// Di layar lebar tiap kolom punya gulirannya sendiri, jadi `x` memilih kolomnya.
+    /// Langkah naik lebih pendek dari langkah turun supaya tidak bolak-balik melewati elemen yang sama.
+    private func reveal(_ element: XCUIElement, x: CGFloat = 0.55) {
         let window = app.windows.firstMatch.frame
         let top = app.navigationBars.firstMatch.frame.maxY
         let visible = CGRect(x: 0, y: top, width: window.width, height: window.height - top).insetBy(dx: -1, dy: -1)
-        for _ in 0..<8 where !(isReachable(element) && visible.contains(element.frame)) {
-            scroll(up: element.exists ? element.frame.minY < top : above, x: column.map { $0.midX / window.width } ?? 0.55)
+        for _ in 0..<14 where !(isReachable(element) && visible.contains(element.frame)) {
+            if element.exists, element.frame.minY < top { drag(x: x, from: 0.45, to: 0.6) } else { drag(x: x, from: 0.75, to: 0.45) }
         }
     }
 
@@ -212,12 +218,14 @@ final class ScreensUITests: XCTestCase {
         return app.windows.firstMatch.frame.contains(center) && element.isHittable
     }
 
-    private func scrollDown() { scroll(up: false, x: 0.55) }
-
     /// Dari tengah agak kanan, supaya yang bergerak isi acara dan bukan kolom daftar.
-    private func scroll(up: Bool, x: CGFloat) {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: up ? 0.35 : 0.75))
-        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: up ? 0.75 : 0.35)))
+    private func scrollDown() { drag(x: 0.55, from: 0.75, to: 0.35) }
+
+    /// Berhenti sebelum jari diangkat, supaya daftar tidak meluncur melewati tujuan.
+    private func drag(x: CGFloat, from: CGFloat, to: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: from)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: to)),
+            withVelocity: .default, thenHoldForDuration: 0.2)
     }
 
     private func scrollFrames() {
