@@ -93,6 +93,7 @@ jobs:
           [ -d build/Build/Products ] || exit 0
           xcrun simctl shutdown "$PHONE" || true
           xcrun simctl bootstatus "$TABLET" -b >/dev/null
+          xcrun simctl ui "$TABLET" appearance dark # layar kru mengikuti tema; iPhone menguji yang terang
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$TABLET" -only-testing:BingkaiUITests -resultBundlePath tablet.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
             | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT|idle notification|notification not received"
