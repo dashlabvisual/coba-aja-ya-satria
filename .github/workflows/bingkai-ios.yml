@@ -65,13 +65,27 @@ jobs:
           }
           run build-for-testing -destination "id=$PHONE"
           run test-without-building -destination "id=$PHONE" -only-testing:BingkaiTests
+      - name: Pantau beban CPU aplikasi
+        run: |
+          # Aplikasi di simulator adalah proses Mac biasa. Beban tinggi terus-menerus berarti ada putaran tanpa henti.
+          cat > pantau.sh <<'SH'
+          busy=0
+          while sleep 10; do
+            read -r pid cpu < <(ps -A -o pid= -o %cpu= -o comm= | awk '/\/Bingkai.app\/Bingkai$/ {print $1, $2; exit}')
+            [ -n "$pid" ] || { busy=0; continue; }
+            echo "$(date -u +%H:%M:%S) $pid $cpu" >> cpu.log
+            if [ "${cpu%%[.,]*}" -ge 80 ]; then busy=$((busy + 1)); else busy=0; fi
+            [ $busy -eq 4 ] && sample "$pid" 3 -mayDie -file "sample-$pid.txt" >/dev/null 2>&1
+          done
+          SH
+          nohup bash pantau.sh >/dev/null 2>&1 &
       - name: Telusuri layar di iPhone
         run: |
           set -o pipefail
           xcrun simctl bootstatus "$PHONE" -b >/dev/null
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$PHONE" -only-testing:BingkaiUITests -resultBundlePath phone.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
+            | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT|idle notification|notification not received"
       - name: Telusuri layar di iPad
         if: ${{ !cancelled() }}
         run: |
@@ -81,7 +95,15 @@ jobs:
           xcrun simctl bootstatus "$TABLET" -b >/dev/null
           xcodebuild test-without-building -project Bingkai.xcodeproj -scheme Bingkai -derivedDataPath build \
             -destination "id=$TABLET" -only-testing:BingkaiUITests -resultBundlePath tablet.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT"
+            | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* |AUDIT|idle notification|notification not received"
+      - name: Laporan beban CPU
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f cpu.log ] || exit 0
+          awk '{n[$2]++; t[$2]+=$3; if ($3>m[$2]) m[$2]=$3; if (!($2 in a)) {a[$2]=$1; o[++k]=$2}; z[$2]=$1; if ($3>=80) h[$2]++}
+               END {for (i=1;i<=k;i++) {p=o[i]; printf "CPU proses %s, %s sampai %s: rata-rata %.0f%%, puncak %.0f%%, tinggi %d dari %d\n", p, a[p], z[p], t[p]/n[p], m[p], h[p], n[p]}}' cpu.log
+          for f in sample-*.txt; do [ -f "$f" ] && { echo "SAMPEL $f"; sed -n '/Call graph/,/Total number/p' "$f" | cut -c1-200 | head -90; }; done
+          true
       - name: Laporan aplikasi berhenti
         if: ${{ !cancelled() }}
         run: |
