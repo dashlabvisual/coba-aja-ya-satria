@@ -33,6 +33,11 @@ final class ScreensUITests: XCTestCase {
         tap(check)
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         if system.waitForExistence(timeout: 5) { system.buttons.element(boundBy: system.buttons.count - 1).tap() }
+        // Simulator yang baru menyala kadang menelan ketukan pertama. Catat keadaannya, lalu ketuk sekali lagi.
+        if !app.navigationBars["Cek kamera"].waitForExistence(timeout: 10) {
+            print("AUDIT ketukan-ulang | bilah: \(app.navigationBars.allElementsBoundByIndex.map(\.identifier)) | tombol: \(check.exists ? "\(check.frame)" : "tidak ada") | pesan sistem: \(system.exists)")
+            tap(check)
+        }
         XCTAssertTrue(app.navigationBars["Cek kamera"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Coba ambil foto"].isEnabled, "tanpa kamera tombol uji harus mati")
         shoot("kru-12-kamera-kabel")
@@ -165,7 +170,8 @@ final class ScreensUITests: XCTestCase {
         let name = app.textFields["Nama acara"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars["Acara baru"].buttons["Simpan"].isEnabled, "acara tanpa nama tidak boleh disimpan")
-        name.tap()
+        // Mengetuk nama kolom, bukan isinya, harus tetap membuka papan ketik.
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0)).withOffset(CGVector(dx: 0, dy: -12)).tap()
         name.typeText("Uji coba")
         tap(app.navigationBars["Acara baru"].buttons["Simpan"])
         XCTAssertTrue(app.staticTexts["Belum ada hasil"].waitForExistence(timeout: 10) || app.navigationBars["Uji coba"].exists)

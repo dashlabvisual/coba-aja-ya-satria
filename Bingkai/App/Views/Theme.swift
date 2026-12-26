@@ -79,12 +79,16 @@ struct SectionTitle: View {
 struct LabeledField<Field: View>: View {
     let title: String
     @ViewBuilder var field: Field
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.footnote).foregroundStyle(Theme.note).accessibilityHidden(true)
-            field.accessibilityLabel(title).frame(minHeight: 28)
+            field.accessibilityLabel(title).focused($isFocused).frame(minHeight: 28)
         }
+        // Nama kolom ikut bisa diketuk; kolomnya sendiri terlalu pendek untuk jari.
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
     }
 }
 
