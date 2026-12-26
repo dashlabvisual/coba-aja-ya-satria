@@ -95,6 +95,7 @@ struct CameraCheck: View {
     }
 
     private func start() {
+        Trace.note("Cek kamera muncul")
         camera.onPhoto = { incoming in
             if let old = photo { try? FileManager.default.removeItem(at: old) }
             photo = incoming.fileURL
@@ -105,6 +106,7 @@ struct CameraCheck: View {
     }
 
     private func stop() {
+        Trace.note("Cek kamera hilang")
         camera.onPhoto = nil
         camera.stop()
         if let photo { try? FileManager.default.removeItem(at: photo) }

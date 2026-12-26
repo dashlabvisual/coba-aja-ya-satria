@@ -15,6 +15,7 @@ struct RootView: View {
     }
 
     var body: some View {
+        let _ = Trace.note("gambar akar, pilihan \(selection == nil ? "-" : "ada"), kolom \(columns)")
         // Dua kolom di iPad; di iPhone otomatis menjadi satu tumpukan layar.
         NavigationSplitView(columnVisibility: $columns) {
             List(selection: $selection) {
